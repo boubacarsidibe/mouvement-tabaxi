@@ -19,10 +19,9 @@ const INFO = {
   territory_name: 'Dakar',
   expires_at: '2026-10-30T10:00:00Z',
 };
-const TREE = [
-  { id: 1, name: 'Sénégal', kind: 'pays', kind_label: 'Pays', children: [
-    { id: 5, name: 'Dakar', kind: 'region', kind_label: 'Région', children: [] },
-  ] },
+const MANAGED = [
+  { id: 1, name: 'Sénégal', kind: 'pays', kind_label: 'Pays', path: 'Sénégal', parent: null, is_active: true },
+  { id: 5, name: 'Dakar', kind: 'region', kind_label: 'Région', path: 'Sénégal › Dakar', parent: 1, is_active: true },
 ];
 
 @Component({ selector: 'app-blank', template: '' })
@@ -63,7 +62,7 @@ describe('Invitation au bureau', () => {
   it('envoie l’invitation et confirme', async () => {
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/inviter');
-    http.expectOne('/api/territories/').flush(TREE);
+    http.expectOne('/api/territories/managed/').flush(MANAGED);
     await flush();
     input('first_name', 'Mamadou');
     input('last_name', 'Diop');
@@ -80,10 +79,33 @@ describe('Invitation au bureau', () => {
     expect(root().textContent).toContain('Invitation envoyée à mamadou@example.org');
   });
 
+  it('propose aussitôt une localité nouvellement ajoutée, pays compris', async () => {
+    harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/inviter');
+    http.expectOne('/api/territories/managed/').flush([
+      ...MANAGED,
+      { id: 7, name: 'Keur Massar', kind: 'commune', kind_label: 'Commune', path: 'Sénégal › Dakar › Keur Massar', parent: 5, is_active: true },
+      { id: 8, name: 'France', kind: 'pays', kind_label: 'Pays', path: 'France', parent: null, is_active: true },
+      { id: 9, name: 'Fermée', kind: 'region', kind_label: 'Région', path: 'Sénégal › Fermée', parent: 1, is_active: false },
+    ]);
+    await flush();
+    const options = [...root().querySelectorAll<HTMLOptionElement>('select[name=territory] option')];
+    const labels = options.map((option) => option.textContent!.trim());
+    expect(labels).toEqual(['Aucun territoire', 'Sénégal', 'Dakar', 'Keur Massar', 'France']);
+    input('first_name', 'Fatou');
+    input('last_name', 'Sow');
+    input('email', 'fatou@example.org');
+    input('territory', '8');
+    submit();
+    const request = http.expectOne('/api/auth/invitations/');
+    expect(request.request.body.territory).toBe(8);
+    request.flush({ ...INFO, territory: 8, territory_name: 'France' }, { status: 201, statusText: 'Created' });
+  });
+
   it('affiche l’échec d’envoi du courriel', async () => {
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/inviter');
-    http.expectOne('/api/territories/').flush(TREE);
+    http.expectOne('/api/territories/managed/').flush(MANAGED);
     await flush();
     input('first_name', 'Mamadou');
     input('last_name', 'Diop');
