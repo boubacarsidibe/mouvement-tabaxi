@@ -148,11 +148,11 @@ describe('Journal des actions', () => {
     root = harness.routeNativeElement as HTMLElement;
     http.expectOne('/api/audit/actors/').flush(ACTORS);
     next().flush(
-      { detail: 'Seuls les membres fondateurs ont accès à cette fonction.' },
+      { detail: 'Le journal des actions est réservé au développeur de la plateforme.' },
       { status: 403, statusText: 'Forbidden' },
     );
     await settle();
-    expect(root.textContent).toContain('Seuls les membres fondateurs');
+    expect(root.textContent).toContain('réservé au développeur');
   });
 
   it('exporte le journal affiché, avec ses filtres', async () => {

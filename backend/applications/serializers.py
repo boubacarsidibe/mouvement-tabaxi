@@ -1,7 +1,7 @@
 from django.utils import timezone
 from rest_framework import serializers
 
-from accounts.models import User
+from accounts.models import User, shown_author
 from territories.models import Territory
 from territories.serializers import TerritorySummarySerializer
 
@@ -83,7 +83,7 @@ class ApplicationSerializer(serializers.ModelSerializer):
     id = serializers.UUIDField(source='public_id', read_only=True)
     territory = TerritorySummarySerializer(read_only=True)
     status_label = serializers.CharField(source='get_status_display', read_only=True)
-    decided_by = DeciderSerializer(read_only=True)
+    decided_by = serializers.SerializerMethodField()
     link_expires_at = serializers.SerializerMethodField()
 
     class Meta:
@@ -94,6 +94,10 @@ class ApplicationSerializer(serializers.ModelSerializer):
             'decided_by', 'decided_at', 'rejection_reason', 'internal_note', 'link_expires_at',
         )
         read_only_fields = fields
+
+    def get_decided_by(self, application):
+        decider = shown_author(application.decided_by)
+        return DeciderSerializer(decider).data if decider else None
 
     def get_link_expires_at(self, application):
         """Fin de validité du dernier lien d'inscription envoyé, tant que la personne n'est pas inscrite."""

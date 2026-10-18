@@ -193,10 +193,14 @@ export class AdminPage {
     { view: 'accounts', label: 'Comptes d’accès', icon: 'key', link: '/bureau/comptes' },
     { view: 'audit', label: 'Journal des actions', icon: 'clipboard', link: '/bureau/journal' },
   ];
-  /** L'examen des demandes, les comptes d'accès et le journal des actions sont réservés aux fondateurs. */
-  private readonly founderViews = new Set(['requests', 'accounts', 'audit']);
+  /** L'examen des demandes et les comptes d'accès sont réservés aux fondateurs. */
+  private readonly founderViews = new Set(['requests', 'accounts']);
   protected readonly visibleNavItems = computed(() =>
-    this.navItems.filter((item) => this.auth.isFounder() || !this.founderViews.has(item.view)),
+    this.navItems.filter((item) => {
+      // Le journal des actions n'est montré qu'au développeur, pas même aux fondateurs.
+      if (item.view === 'audit') return this.auth.isDeveloper();
+      return this.auth.isFounder() || !this.founderViews.has(item.view);
+    }),
   );
 
   protected async logout(): Promise<void> {

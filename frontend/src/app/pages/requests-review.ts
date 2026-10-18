@@ -195,8 +195,11 @@ export class RequestsList implements OnInit {
               <div>
                 <dt>Décision</dt>
                 <dd>
-                  le {{ app.decided_at | date: 'dd/MM/yyyy' }} par
-                  {{ app.decided_by?.first_name }} {{ app.decided_by?.last_name }}
+                  le {{ app.decided_at | date: 'dd/MM/yyyy' }}
+                  <!-- Sans auteur : le développeur, dont les actions ne sont pas montrées. -->
+                  @if (app.decided_by; as decider) {
+                    par {{ decider.first_name }} {{ decider.last_name }}
+                  }
                 </dd>
               </div>
             }

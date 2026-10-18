@@ -515,7 +515,7 @@ describe('Fiche d’un membre', () => {
     expect(root.querySelector('.founder-note')?.textContent).toContain('ne peut être ni suspendu ni radié depuis la plateforme');
   });
 
-  it('nomme le développeur comme auteur d’un changement fait hors de la plateforme', async () => {
+  it('ne nomme pas l’auteur d’un changement fait par le développeur', async () => {
     await open(TEST_FOUNDER, {
       ...RECORD,
       status_history: [
@@ -531,7 +531,10 @@ describe('Fiche d’un membre', () => {
         },
       ],
     });
-    expect(root.textContent).toContain('par le développeur');
+    const row = root.querySelector('.history-row')?.textContent ?? '';
+    expect(row).toContain('Actif → Suspendu');
+    expect(row).not.toContain('par ');
+    expect(row).not.toContain('développeur');
   });
 
   it('ne laisse pas un fondateur changer son propre statut', async () => {

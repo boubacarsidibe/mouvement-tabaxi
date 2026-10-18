@@ -17,6 +17,7 @@ export const TEST_MEMBER: CurrentUser = {
   role: 'membre',
   role_label: 'Membre simple',
   is_bureau: false,
+  is_developer: false,
   territory: {
     id: 10,
     name: 'Podor',
@@ -45,6 +46,14 @@ export const TEST_FOUNDER: CurrentUser = {
   role_label: 'Membre fondateur',
   is_bureau: true,
   territory: null,
+};
+
+/** Compte du développeur : un fondateur marqué en ligne de commande (``compte_developpeur``). */
+export const TEST_DEVELOPER: CurrentUser = {
+  ...TEST_FOUNDER,
+  id: 4,
+  email: 'dev@example.org',
+  is_developer: true,
 };
 
 export const UNAUTHORIZED = { status: 401, statusText: 'Unauthorized' };

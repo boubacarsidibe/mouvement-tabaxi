@@ -392,10 +392,9 @@ const REASON_REQUIRED: Partial<Record<MemberStatus, string>> = {
                   ><strong>{{ change.from_status_label }} → {{ change.to_status_label }}</strong
                   ><small
                     >{{ change.changed_at | date: 'dd/MM/yyyy à HH:mm' }}
+                    <!-- Sans auteur : le développeur, dont les actions ne sont pas montrées. -->
                     @if (change.changed_by; as author) {
                       · par {{ author.first_name }} {{ author.last_name }}
-                    } @else {
-                      · par le développeur
                     }</small
                   >
                   @if (change.reason) {

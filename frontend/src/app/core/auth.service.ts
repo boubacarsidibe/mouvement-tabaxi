@@ -21,6 +21,8 @@ export interface CurrentUser {
   role: Role;
   role_label: string;
   is_bureau: boolean;
+  /** Compte du développeur de la plateforme : seul à voir le journal des actions. */
+  is_developer: boolean;
   territory: TerritorySummary | null;
 }
 
@@ -37,6 +39,7 @@ export class AuthService {
 
   readonly user = this.state.asReadonly();
   readonly isFounder = computed(() => this.state()?.role === 'fondateur');
+  readonly isDeveloper = computed(() => this.state()?.is_developer === true);
   readonly displayName = computed(() => {
     const user = this.state();
     if (!user) return '';

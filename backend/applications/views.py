@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from accounts.models import shown_author
 from accounts.permissions import IsFounder
 from audit.exports import export_list
 from core.mail import EmailNotSent
@@ -92,7 +93,7 @@ class ApplicationExportView(APIView):
                 application.created_at,
                 application.decided_at,
                 (application.decided_by.get_full_name().strip() or application.decided_by.email)
-                if application.decided_by
+                if shown_author(application.decided_by)
                 else None,
             )
             for application in applications

@@ -169,6 +169,23 @@ describe('Examen des demandes', () => {
     expect(root.textContent).toContain('Son lien est valable jusqu’au 01/01/2099');
   });
 
+  it('nomme l’auteur de la décision, sauf si c’est le développeur', async () => {
+    await open('/bureau/demandes/7');
+    http.expectOne('/api/applications/7/').flush(ACCEPTED);
+    await settle();
+    expect(root.textContent).toContain('par Boubacar Sidibe');
+  });
+
+  it('ne nomme personne pour une décision du développeur', async () => {
+    await open('/bureau/demandes/7');
+    http.expectOne('/api/applications/7/').flush({ ...ACCEPTED, decided_by: null });
+    await settle();
+    const decision = Array.from(root.querySelectorAll('dt')).find((dt) => dt.textContent?.includes('Décision'));
+    const text = decision?.nextElementSibling?.textContent ?? '';
+    expect(text).toContain('le ');
+    expect(text).not.toContain('par');
+  });
+
   it('affiche le message du serveur si le nouveau lien ne part pas', async () => {
     await open('/bureau/demandes/7');
     http.expectOne('/api/applications/7/').flush(ACCEPTED);

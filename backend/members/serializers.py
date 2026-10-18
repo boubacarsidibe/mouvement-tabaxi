@@ -2,7 +2,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import RegexValidator
 from rest_framework import serializers
 
-from accounts.models import User
+from accounts.models import User, shown_author
 from accounts.serializers import check_new_password
 from territories.models import Territory
 from territories.scope import ancestor_ids
@@ -202,7 +202,7 @@ class MemberStatusChangeSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_changed_by(self, change):
-        user = change.changed_by
+        user = shown_author(change.changed_by)
         return {'id': user.pk, 'first_name': user.first_name, 'last_name': user.last_name} if user else None
 
 

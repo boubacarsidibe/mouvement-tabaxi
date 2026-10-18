@@ -13,6 +13,16 @@ class IsFounder(BasePermission):
         return bool(user and user.is_authenticated and user.role == User.Role.FONDATEUR)
 
 
+class IsDeveloper(BasePermission):
+    """Réservé au développeur de la plateforme (journal des actions), pas même aux fondateurs."""
+
+    message = 'Le journal des actions est réservé au développeur de la plateforme.'
+
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(user and user.is_authenticated and user.is_developer)
+
+
 class IsBureau(BasePermission):
     """Réservé au bureau exécutif : coordonnateurs et fondateurs.
 

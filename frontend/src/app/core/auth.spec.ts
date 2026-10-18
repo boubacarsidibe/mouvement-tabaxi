@@ -15,10 +15,10 @@ import {
 } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { readProblem } from './api-problem';
-import { authGuard, bureauGuard, founderGuard, guestGuard } from './auth.guards';
+import { authGuard, bureauGuard, developerGuard, founderGuard, guestGuard } from './auth.guards';
 import { authInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
-import { TEST_COORDINATOR, TEST_FOUNDER, TEST_MEMBER, UNAUTHORIZED } from './testing';
+import { TEST_COORDINATOR, TEST_DEVELOPER, TEST_FOUNDER, TEST_MEMBER, UNAUTHORIZED } from './testing';
 
 describe('Session', () => {
   let auth: AuthService;
@@ -118,6 +118,14 @@ describe('Session', () => {
 
     it('un fondateur ouvre l’examen des demandes', async () => {
       expect(await run(founderGuard, '/bureau/demandes', TEST_FOUNDER)).toBe(true);
+    });
+
+    it('un fondateur n’ouvre pas le journal des actions', async () => {
+      expect(await run(developerGuard, '/bureau/journal', TEST_FOUNDER)).toBe('/bureau');
+    });
+
+    it('le développeur ouvre le journal des actions', async () => {
+      expect(await run(developerGuard, '/bureau/journal', TEST_DEVELOPER)).toBe(true);
     });
 
     it('l’espace membre demande seulement une connexion', async () => {

@@ -62,6 +62,10 @@ class User(AbstractUser):
         blank=True,
         related_name='users',
     )
+    # Compte de la personne qui développe la plateforme : seule à voir le journal des actions,
+    # et ses propres actions n'y figurent pas. Ne se donne qu'en ligne de commande
+    # (``manage.py compte_developpeur``), jamais depuis la plateforme.
+    is_developer = models.BooleanField('développeur', default=False, db_default=False)
 
     USERNAME_FIELD = 'email'
     # createsuperuser demande aussi le prénom et le nom (carte de membre, en-têtes).
@@ -94,6 +98,11 @@ class User(AbstractUser):
     def is_bureau(self):
         """Le bureau exécutif réunit les coordonnateurs et les fondateurs."""
         return self.role in (self.Role.COORDONNATEUR, self.Role.FONDATEUR)
+
+
+def shown_author(user):
+    """L'auteur d'une action tel que la plateforme peut le montrer : personne pour le développeur."""
+    return None if user is None or user.is_developer else user
 
 
 class PasswordResetLink(models.Model):

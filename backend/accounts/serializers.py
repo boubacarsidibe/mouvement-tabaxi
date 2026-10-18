@@ -18,7 +18,7 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ('id', 'email', 'first_name', 'last_name', 'role', 'role_label', 'is_bureau', 'territory')
+        fields = ('id', 'email', 'first_name', 'last_name', 'role', 'role_label', 'is_bureau', 'is_developer', 'territory')
         read_only_fields = fields
 
 
