@@ -1,6 +1,6 @@
 {% autoescape off %}Bonjour {{ application.first_name }},
 
-{% if resent %}Votre demande d'adhésion {{ application.reference }} au Mouvement TABAXI a été acceptée, et voici un nouveau lien personnel pour finaliser votre inscription. Les liens envoyés auparavant ne fonctionnent plus.{% else %}Bonne nouvelle : votre demande d'adhésion {{ application.reference }} au Mouvement TABAXI a été acceptée.{% endif %}
+{% if resent %}Votre demande d'adhésion {{ application.reference }} au Mouvement TABAXI a été acceptée, et voici un nouveau lien personnel pour finaliser votre inscription. Les liens envoyés auparavant ne fonctionnent plus.{% elif after_rejection %}Après un nouvel examen, votre demande d'adhésion {{ application.reference }} au Mouvement TABAXI a finalement été acceptée : le refus qui vous avait été annoncé est annulé.{% else %}Bonne nouvelle : votre demande d'adhésion {{ application.reference }} au Mouvement TABAXI a été acceptée.{% endif %}
 
 Pour devenir officiellement membre, finalisez votre inscription avec votre lien personnel :
 

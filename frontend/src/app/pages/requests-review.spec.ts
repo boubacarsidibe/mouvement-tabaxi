@@ -195,4 +195,66 @@ describe('Examen des demandes', () => {
       expect(root.textContent).not.toContain('Renvoyer le lien');
     },
   );
+
+  describe('revenir sur un refus', () => {
+    const REJECTED = {
+      ...APPLICATION,
+      status: 'rejetee',
+      status_label: 'Rejetée',
+      decided_by: { id: 1, first_name: 'Boubacar', last_name: 'Sidibe', email: 'fondateur@example.org' },
+      decided_at: '2026-10-01T09:00:00Z',
+      rejection_reason: 'Localité non couverte.',
+    };
+    const button = (text: string) =>
+      Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.includes(text));
+
+    it('accepte une demande refusée après confirmation, et envoie le lien', async () => {
+      await open('/bureau/demandes/7');
+      http.expectOne('/api/applications/7/').flush(REJECTED);
+      await settle();
+      expect(root.textContent).toContain('Localité non couverte.');
+      // Un seul clic n'envoie rien : un courriel part, il faut confirmer.
+      button('Revenir sur le refus')!.click();
+      await settle();
+      http.expectNone('/api/applications/7/accept/');
+      button('Accepter et envoyer le lien')!.click();
+      const request = http.expectOne('/api/applications/7/accept/');
+      expect(request.request.method).toBe('POST');
+      request.flush({ ...ACCEPTED, link_expires_at: '2099-01-01T09:00:00Z' });
+      await settle();
+      expect(root.textContent).toContain('Refus annulé : la demande est acceptée');
+      expect(root.textContent).toContain('Son lien est valable jusqu’au 01/01/2099');
+      expect(button('Revenir sur le refus')).toBeUndefined();
+    });
+
+    it('peut renoncer avant d’envoyer quoi que ce soit', async () => {
+      await open('/bureau/demandes/7');
+      http.expectOne('/api/applications/7/').flush(REJECTED);
+      await settle();
+      button('Revenir sur le refus')!.click();
+      await settle();
+      button('Annuler')!.click();
+      await settle();
+      expect(button('Accepter et envoyer le lien')).toBeUndefined();
+      expect(button('Revenir sur le refus')).toBeDefined();
+    });
+
+    it('explique pourquoi le serveur refuse', async () => {
+      await open('/bureau/demandes/7');
+      http.expectOne('/api/applications/7/').flush(REJECTED);
+      await settle();
+      button('Revenir sur le refus')!.click();
+      await settle();
+      button('Accepter et envoyer le lien')!.click();
+      http.expectOne('/api/applications/7/accept/').flush(
+        {
+          detail: 'Un compte existe déjà pour awa@example.org (Coordonnateur) : cette personne a déjà accès à la plateforme.',
+          code: 'account_exists',
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
+      await settle();
+      expect(root.querySelector('[role=alert]')?.textContent).toContain('Un compte existe déjà');
+    });
+  });
 });

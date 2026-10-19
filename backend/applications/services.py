@@ -12,6 +12,7 @@ from django.db import transaction
 from django.template.loader import render_to_string
 from django.utils import timezone
 
+from accounts.models import User
 from audit.models import AuditEntry
 from audit.services import record
 from core.mail import send_email
@@ -40,6 +41,44 @@ class AlreadyDecided(Exception):
         super().__init__(f'Cette demande a déjà été traitée (statut : {application.get_status_display()}).')
 
 
+class CannotAccept(Exception):
+    """Une demande refusée ne peut pas être acceptée : la personne a déjà un compte ou une autre demande."""
+
+    def __init__(self, code, detail):
+        self.code = code
+        super().__init__(detail)
+
+
+def _lock_acceptable(application):
+    """Verrouille la demande : « À examiner », ou « Rejetée » si un fondateur revient sur son refus.
+
+    Après un refus, la personne a pu recevoir une invitation au bureau ou déposer une nouvelle
+    demande : accepter l'ancienne lui enverrait un lien inutilisable ou ferait deux demandes en cours.
+    """
+    locked = Application.objects.select_for_update().get(pk=application.pk)
+    if locked.status not in (Application.Status.A_EXAMINER, Application.Status.REJETEE):
+        raise AlreadyDecided(locked)
+    account = User.objects.filter(email__iexact=locked.email).first()
+    if account is not None:
+        raise CannotAccept(
+            'account_exists',
+            f'Un compte existe déjà pour {locked.email} ({account.get_role_display()}) : '
+            "cette personne a déjà accès à la plateforme, il n'y a pas d'inscription à finaliser.",
+        )
+    other = (
+        Application.objects.filter(email__iexact=locked.email, status__in=Application.IN_PROGRESS)
+        .exclude(pk=locked.pk)
+        .first()
+    )
+    if other is not None:
+        raise CannotAccept(
+            'other_application',
+            f'Une autre demande est en cours pour ce courriel ({other.reference}, '
+            f'{other.get_status_display()}) : examinez-la plutôt.',
+        )
+    return locked
+
+
 def _lock_pending(application):
     """Verrouille la demande pour la durée de la décision et vérifie qu'elle attend encore."""
     locked = Application.objects.select_for_update().get(pk=application.pk)
@@ -61,11 +100,17 @@ def registration_url(token):
     return f'{settings.FRONTEND_URL.rstrip("/")}/finaliser?{urlencode({"jeton": token})}'
 
 
-def _send_registration_link(application, *, resent=False):
+def _send_registration_link(application, *, resent=False, after_rejection=False):
     link, token = RegistrationLink.issue(application)
     body = render_to_string(
         'applications/emails/acceptance.txt',
-        {'application': application, 'link': link, 'url': registration_url(token), 'resent': resent},
+        {
+            'application': application,
+            'link': link,
+            'url': registration_url(token),
+            'resent': resent,
+            'after_rejection': after_rejection,
+        },
     )
     send_email(to=application.email, subject=DECISION_SUBJECT, body=body)
     return link
@@ -74,19 +119,26 @@ def _send_registration_link(application, *, resent=False):
 def accept(application, *, by, note=''):
     """Accepte la demande et envoie le lien personnel d'inscription (7 jours, usage unique).
 
-    Si le courriel ne part pas, tout est annulé : pas de lien, demande « À examiner ».
+    Une demande refusée peut aussi être acceptée : le fondateur revient sur son refus, dont le
+    motif reste dans le journal des actions. Si le courriel ne part pas, tout est annulé : pas de
+    lien, et la demande garde son statut.
     """
     with transaction.atomic():
-        application = _lock_pending(application)
+        application = _lock_acceptable(application)
+        after_rejection = application.status == Application.Status.REJETEE
+        if after_rejection:
+            application.rejection_reason = ''
         _record_decision(application, Application.Status.ACCEPTEE, by, note)
+        details = {'after_rejection': True} if after_rejection else {}
         record(
             AuditEntry.Action.APPLICATION_ACCEPTED,
             actor=by,
             subject=f'{application.first_name} {application.last_name}',
             reference=application.reference,
             territory=application.territory.name,
+            **details,
         )
-        _send_registration_link(application)
+        _send_registration_link(application, after_rejection=after_rejection)
     return application
 
 

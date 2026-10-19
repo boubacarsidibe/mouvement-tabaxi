@@ -71,5 +71,6 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Le 
 
 ### Corrigé
 
+- Une personne refusée par erreur peut finalement devenir membre : sur la fiche d'une demande « Rejetée », un fondateur revient sur le refus (avec confirmation) ; la demande passe à « Acceptée » et le lien d'inscription part par courriel. Le refus et son motif restent au journal, l'acceptation y est notée « après un refus ». C'est refusé avec un message clair si la personne a déjà un compte (par exemple invitée au bureau entre-temps) ou si une autre demande est en cours. Avant, une demande refusée ne pouvait plus être acceptée, et l'invitation ne crée que des comptes du bureau.
 - Invitation d'un coordonnateur : la liste des territoires reprend celle de l'écran des localités, si bien qu'une localité qui vient d'être ajoutée, pays compris, est proposée tout de suite. Une localité dont la région ou le pays est désactivé n'y est plus proposée.
 - Listes de localités du bureau (invitation, base des membres, programmes) : chaque ligne indique son type, « Dakar (région) » ou « Dakar (commune) », pour les distinguer sur téléphone.

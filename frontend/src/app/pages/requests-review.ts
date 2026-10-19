@@ -257,6 +257,25 @@ export class RequestsList implements OnInit {
             <button class="btn btn-green btn-wide" type="button" [disabled]="busy()" (click)="resendLink()">
               Renvoyer le lien d’inscription
             </button>
+          } @else if (app.status === 'rejetee') {
+            <p>
+              Demande refusée. Si ce refus était une erreur, revenez dessus : la personne recevra son lien
+              personnel pour finaliser son inscription et devenir membre. Le refus reste noté au journal
+              des actions.
+            </p>
+            @if (error()) {
+              <p class="form-error" role="alert">{{ error() }}</p>
+            }
+            @if (!reconsidering()) {
+              <button class="btn btn-wide" type="button" (click)="reconsidering.set(true)">
+                Revenir sur le refus
+              </button>
+            } @else {
+              <button class="btn btn-green btn-wide" type="button" [disabled]="busy()" (click)="accept()">
+                Accepter et envoyer le lien d’inscription
+              </button>
+              <button class="btn btn-wide" type="button" (click)="reconsidering.set(false)">Annuler</button>
+            }
           } @else {
             <p>Cette demande est déjà traitée : {{ app.status_label }}.</p>
           }
@@ -275,6 +294,8 @@ export class RequestDetail implements OnInit {
   protected readonly note = signal('');
   protected readonly reason = signal('');
   protected readonly rejecting = signal(false);
+  /** Un fondateur revient sur un refus : deuxième clic pour confirmer, car un courriel part. */
+  protected readonly reconsidering = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly done = signal('');
@@ -292,9 +313,12 @@ export class RequestDetail implements OnInit {
   }
 
   protected accept() {
+    const afterRejection = this.application()?.status === 'rejetee';
     return this.decide(
       (id) => this.review.accept(id, this.note()),
-      'Demande acceptée : le lien d’inscription a été envoyé par courriel.',
+      afterRejection
+        ? 'Refus annulé : la demande est acceptée et le lien d’inscription a été envoyé par courriel.'
+        : 'Demande acceptée : le lien d’inscription a été envoyé par courriel.',
     );
   }
 
@@ -328,6 +352,7 @@ export class RequestDetail implements OnInit {
     try {
       this.application.set(await run(current.id));
       this.rejecting.set(false);
+      this.reconsidering.set(false);
       this.done.set(success);
     } catch (error) {
       // L'échec d'envoi du courriel est affiché tel quel : la demande reste « À examiner ».

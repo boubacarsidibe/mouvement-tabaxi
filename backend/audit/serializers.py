@@ -9,6 +9,8 @@ def describe(entry):
     action = AuditEntry.Action
     if entry.action in (action.APPLICATION_ACCEPTED, action.APPLICATION_REJECTED, action.LINK_RESENT):
         text = ' · '.join(part for part in (d.get('reference'), d.get('territory')) if part)
+        if d.get('after_rejection'):
+            text += ' · Après un refus'
         if d.get('reason'):
             text += f" · Motif : {d['reason']}"
         return text

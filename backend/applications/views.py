@@ -139,6 +139,8 @@ class DecisionView(APIView):
             return Response({'detail': str(error), 'code': 'already_decided'}, status=status.HTTP_409_CONFLICT)
         except services.NotAccepted as error:
             return Response({'detail': str(error), 'code': 'not_accepted'}, status=status.HTTP_409_CONFLICT)
+        except services.CannotAccept as error:
+            return Response({'detail': str(error), 'code': error.code}, status=status.HTTP_409_CONFLICT)
         except EmailNotSent:
             return Response(
                 {
