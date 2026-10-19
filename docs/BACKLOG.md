@@ -2,7 +2,7 @@
 
 Liste priorisée des tâches, copie des [issues GitHub](https://github.com/boubacarsidibe/mouvement-tabaxi/issues). Les issues font foi : en cas d'écart, c'est GitHub qui a raison. Mis à jour à chaque fin de sprint ; dernière mise à jour le 19 octobre 2026.
 
-État : **Fait** (issue fermée), **Livré, issue à fermer** (le travail est dans `main` mais l'issue est restée ouverte), **En cours**, **À faire**. Le bilan est dans [COMPTE-RENDU-SPRINTS.md](COMPTE-RENDU-SPRINTS.md).
+État : **Fait** (issue fermée), **En cours**, **À faire**. Le bilan est dans [COMPTE-RENDU-SPRINTS.md](COMPTE-RENDU-SPRINTS.md).
 
 Priorités : haute, moyenne, basse. Les numéros A1 à E4 renvoient aux besoins du cahier des charges.
 
@@ -15,7 +15,7 @@ Priorités : haute, moyenne, basse. Les numéros A1 à E4 renvoient aux besoins 
 | [#10](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/10) | - | Valider les points ouverts du cahier des charges avec les fondateurs | Sprint 0 | haute | S | À faire |
 | [#12](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/12) | - | Structurer le backend : applications, API REST et point de contrôle de santé | Sprint 1 | haute | S | Fait |
 | [#24](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/24) | - | Stabiliser, mettre à jour la documentation et préparer la présentation du rendu | Sprint 5 | haute | S | En cours |
-| [#52](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/52) | - | Mettre en ligne la plateforme sur l'hébergement choisi | Après le rendu | haute | M | Livré, issue à fermer |
+| [#52](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/52) | - | Mettre en ligne la plateforme sur l'hébergement choisi | Après le rendu | haute | M | Fait |
 
 ## Adhésion ([#2](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/2))
 
@@ -50,7 +50,7 @@ Priorités : haute, moyenne, basse. Les numéros A1 à E4 renvoient aux besoins 
 | [#35](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/35) | C2 | Créer la carte numérique (affichage, téléchargement, impression) | Après le rendu | haute | M | Fait |
 | [#45](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/45) | C3 | Afficher les programmes du territoire au membre | Après le rendu | moyenne | M | Fait |
 | [#47](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/47) | C4 | Permettre au membre de s'inscrire à une activité | Après le rendu | basse | M | Fait |
-| [#79](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/79) | - | Afficher le site à 150 % par défaut sur ordinateur | Après le rendu | moyenne | S | Livré, issue à fermer |
+| [#79](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/79) | - | Afficher le site à 150 % par défaut sur ordinateur | Après le rendu | moyenne | S | Fait |
 
 ## Bureau exécutif ([#5](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/5))
 
@@ -62,7 +62,7 @@ Priorités : haute, moyenne, basse. Les numéros A1 à E4 renvoient aux besoins 
 | [#37](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/37) | D1 | Créer le tableau de bord du bureau exécutif | Après le rendu | haute | M | Fait |
 | [#38](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/38) | D3 | Créer la base des membres simples avec filtres | Après le rendu | haute | M | Fait |
 | [#39](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/39) | D4 | Créer la base des coordonnateurs | Après le rendu | haute | S | Fait |
-| [#41](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/41) | D7 | Créer l'écran de gestion des territoires | Après le rendu | haute | M | Livré, issue à fermer |
+| [#41](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/41) | D7 | Créer l'écran de gestion des territoires | Après le rendu | haute | M | Fait |
 | [#40](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/40) | D5 | Suspendre ou radier un membre | Après le rendu | moyenne | S | Fait |
 | [#42](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/42) | D8 | Créer le journal des actions | Après le rendu | moyenne | M | Fait |
 | [#43](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/43) | D6 | Exporter la liste affichée en fichier Excel | Après le rendu | moyenne | M | Fait |

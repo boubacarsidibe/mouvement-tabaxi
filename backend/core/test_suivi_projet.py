@@ -11,8 +11,8 @@ from django.conf import settings
 from django.test import SimpleTestCase
 
 ROOT = Path(settings.BASE_DIR).parent
-STATES = {'Fait', 'Livré, issue à fermer', 'En cours', 'À faire'}
-DELIVERED = {'Fait', 'Livré, issue à fermer'}
+STATES = {'Fait', 'En cours', 'À faire'}
+DELIVERED = {'Fait'}
 
 
 def read(name):
@@ -75,8 +75,6 @@ class SuiviProjetTests(SimpleTestCase):
         self.assertIn(f'Il reste {len(remaining)} tâches', text)
         for number in remaining:
             self.assertIn(f'#{number}', text)
-        open_delivered = sorted(n for n, (_, state) in backlog().items() if state == 'Livré, issue à fermer')
-        self.assertIn(', '.join(f'#{n}' for n in open_delivered[:-1]) + f' et #{open_delivered[-1]}', text)
 
     def test_liens_entre_documents(self):
         for name in ('docs/PLANNING.md', 'docs/BACKLOG.md', 'docs/COMPTE-RENDU-SPRINTS.md', 'docs/ARCHITECTURE.md', 'docs/HYPOTHESES.md'):

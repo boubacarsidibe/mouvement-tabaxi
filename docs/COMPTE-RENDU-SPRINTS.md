@@ -7,7 +7,7 @@ Bilan au **19 octobre 2026**, dix jours avant le rendu du 29 octobre. Le détail
 - **Prévu pour le rendu** (sprints 0 à 5) : connexion, demande d'adhésion, examen des demandes par les fondateurs et acceptation avec lien personnel. **Tout est fait.**
 - **Prévu après le rendu** : finalisation de l'inscription, espace membre et carte, interface du bureau, programmes et activités, sécurité. **Presque tout est déjà fait.**
 - **En ligne** : site et API sur Vercel, base PostgreSQL sur Neon, à l'adresse `https://mouvement-tabaxi-app.vercel.app` (voir [DEPLOIEMENT.md](DEPLOIEMENT.md)).
-- **Tâches** : 43 sur 49 sont livrées. 40 issues sont fermées, et 3 travaux livrés ont une issue restée ouverte (#41, #52, #79). Il reste 6 tâches : #9, #10, #11, #24, #50 et #51.
+- **Tâches** : 43 sur 49 sont livrées, et leurs 43 issues sont fermées. Il reste 6 tâches : #9, #10, #11, #24, #50 et #51.
 - **Tests** : 565 tests côté serveur et 185 côté écrans, tous passants sur `main` le 19 octobre. Un test rejoue la démonstration de bout en bout (`backend/applications/tests/test_parcours.py`).
 
 ## Ce qui est livré
@@ -27,7 +27,7 @@ Bilan au **19 octobre 2026**, dix jours avant le rendu du 29 octobre. Le détail
 - **Avance** : le planning prévoyait le rendu le 29 octobre et le reste « après le rendu ». Le 19 octobre, le périmètre du rendu et presque tout l'« après le rendu » sont livrés.
 - **Mise en ligne avancée** : le site est en production depuis le 16 octobre, pendant le sprint 0, qui ne prévoyait que le choix de l'hébergement.
 - **Hébergement** : tout reste sur Vercel. Une préparation pour Railway a été faite (PR #94), puis retirée (PR #108, à fusionner). La comparaison écrite demandée par #9 n'est pas faite.
-- **Façon de livrer** : le travail a été regroupé dans `main` le 17 octobre (PR #102). Les anciennes PR empilées restent ouvertes, alors que leur contenu est déjà dans `main`.
+- **Façon de livrer** : le travail a été regroupé dans `main` le 17 octobre (PR #102). Les 37 anciennes PR empilées, dont le contenu était déjà dans `main`, ont été fermées le 19 octobre, ainsi que les issues #41, #52 et #79, livrées mais restées ouvertes.
 - **Tâches ajoutées en cours de route** : #63, #64, #79 et #81, absentes du backlog de départ.
 
 ## Reste à faire avant le rendu
@@ -37,6 +37,5 @@ Bilan au **19 octobre 2026**, dix jours avant le rendu du 29 octobre. Le détail
 | Démonstration | Répéter le parcours de [DEMONSTRATION.md](DEMONSTRATION.md) en ligne, avec un vrai compte fondateur et une boîte courriel consultable (#24). |
 | Adresse du site | `https://tabaxi.vercel.app`, proposée comme adresse stable par la PR #105, répond « DEPLOYMENT_NOT_FOUND » le 19 octobre. Il faut l'attribuer au projet du site dans Vercel avant de fusionner #105. D'ici là, l'adresse en service est `https://mouvement-tabaxi-app.vercel.app`. |
 | PR vers `main` | #103 à #108 attendent une relecture. |
-| Issues à fermer | #41, #52 et #79 : le travail est dans `main`. |
 | Points ouverts | Valider le cahier des charges avec les fondateurs (#10), démarche auprès de la CDP (#11), comparaison des hébergements (#9). |
 | Après le rendu | Sauvegarde hebdomadaire de la base (#50), recette avec le bureau (#51). |

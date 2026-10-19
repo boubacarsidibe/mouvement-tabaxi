@@ -16,7 +16,7 @@ Tailles : S ≈ ½ jour, M ≈ 1 jour, L ≈ 2 jours.
 
 ## Avancement au 19 octobre 2026
 
-Le travail a pris de l'avance sur ce calendrier : tout le périmètre du rendu est livré, ainsi que presque tout « Après le rendu ». Le site est en ligne depuis le 16 octobre. L'état de chaque tâche est indiqué ci-dessous (**Fait**, **Livré, issue à fermer**, **En cours**, **À faire**). Le bilan, avec les écarts et ce qui reste, est dans [COMPTE-RENDU-SPRINTS.md](COMPTE-RENDU-SPRINTS.md).
+Le travail a pris de l'avance sur ce calendrier : tout le périmètre du rendu est livré, ainsi que presque tout « Après le rendu ». Le site est en ligne depuis le 16 octobre. L'état de chaque tâche est indiqué ci-dessous (**Fait**, **En cours**, **À faire**). Le bilan, avec les écarts et ce qui reste, est dans [COMPTE-RENDU-SPRINTS.md](COMPTE-RENDU-SPRINTS.md).
 
 | Sprint | Tâches | Livrées | Reste |
 |---|---|---|---|
@@ -106,7 +106,7 @@ Le travail a pris de l'avance sur ce calendrier : tout le périmètre du rendu e
 - [#38](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/38) Créer la base des membres simples avec filtres (M) : **Fait**
 - [#39](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/39) Créer la base des coordonnateurs (S) : **Fait**
 - [#40](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/40) Suspendre ou radier un membre (S) : **Fait**
-- [#41](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/41) Créer l'écran de gestion des territoires (M) : **Livré, issue à fermer**
+- [#41](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/41) Créer l'écran de gestion des territoires (M) : **Fait**
 - [#42](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/42) Créer le journal des actions (M) : **Fait**
 - [#43](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/43) Exporter la liste affichée en fichier Excel (M) : **Fait**
 - [#44](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/44) Créer et modifier un programme (M) : **Fait**
@@ -117,8 +117,8 @@ Le travail a pris de l'avance sur ce calendrier : tout le périmètre du rendu e
 - [#49](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/49) Noter les présences à une activité (S) : **Fait**
 - [#50](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/50) Mettre en place la sauvegarde hebdomadaire de la base (S) : **À faire**
 - [#51](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/51) Préparer et exécuter la recette avec le bureau (M) : **À faire**
-- [#52](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/52) Mettre en ligne la plateforme sur l'hébergement choisi (M) : **Livré, issue à fermer**
+- [#52](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/52) Mettre en ligne la plateforme sur l'hébergement choisi (M) : **Fait**
 - [#63](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/63) Renforcer la sécurité : Argon2, HTTPS strict et en-têtes de sécurité (S) : **Fait**
 - [#64](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/64) Chiffrer en base les données personnelles sensibles (M) : **Fait**
-- [#79](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/79) Afficher le site à 150 % par défaut sur ordinateur (S) : **Livré, issue à fermer**
+- [#79](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/79) Afficher le site à 150 % par défaut sur ordinateur (S) : **Fait**
 - [#81](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/81) Remplacer les accès de démonstration de l'accueil par une connexion identifiée (S) : **Fait**
