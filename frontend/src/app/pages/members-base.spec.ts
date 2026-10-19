@@ -131,10 +131,18 @@ describe('Base des membres', () => {
     expect(root.querySelector('a.row-action')?.getAttribute('href')).toBe('/bureau/membres/6f1c2a7e-3b9d-4c51-9a8e-2d4f0b7c1e93');
   });
 
-  it('propose les territoires du périmètre, les communes sous leur région', async () => {
+  it('propose les territoires du périmètre, regroupés par pays et par région', async () => {
     await open('/bureau/membres');
-    const labels = Array.from(select('Filtrer par localité')!.options).map((o) => o.textContent);
-    expect(labels).toEqual(['Toutes les localités', 'Sénégal (pays)', '  Dakar (région)', '    Pikine (commune)']);
+    const list = select('Filtrer par localité')!;
+    expect(list.options[0].textContent).toBe('Toutes les localités');
+    const groups = Array.from(list.querySelectorAll('optgroup')).map((group) => [
+      group.label,
+      ...Array.from(group.querySelectorAll('option')).map((o) => o.textContent),
+    ]);
+    expect(groups).toEqual([
+      ['Pays', 'Sénégal — tout le pays'],
+      ['Sénégal › Dakar', 'Dakar — toute la région', 'Pikine'],
+    ]);
   });
 
   it('filtre par territoire', async () => {

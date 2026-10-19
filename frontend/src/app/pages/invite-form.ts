@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { readProblem } from '../core/api-problem';
 import { InvitationService } from '../core/invitation.service';
-import { TerritoryChoice, TerritoryService, activeTerritories, territoryChoices } from '../core/territories.service';
+import { TerritoryGroup, TerritoryService, activeTerritories, territoryGroups } from '../core/territories.service';
 
 /** Formulaire d'invitation d'un coordonnateur (ou d'un fondateur), réservé aux fondateurs. */
 @Component({
@@ -47,8 +47,12 @@ import { TerritoryChoice, TerritoryService, activeTerritories, territoryChoices 
           >Territoire (obligatoire pour un coordonnateur)
           <select name="territory">
             <option value="">Aucun territoire</option>
-            @for (option of territoryOptions(); track option.id) {
-              <option [value]="option.id">{{ option.label }}</option>
+            @for (group of territoryOptions(); track group.label) {
+              <optgroup [label]="group.label">
+                @for (option of group.options; track option.id) {
+                  <option [value]="option.id">{{ option.label }}</option>
+                }
+              </optgroup>
             }
           </select>
           @if (fieldErrors()['territory']; as message) {
@@ -71,7 +75,7 @@ import { TerritoryChoice, TerritoryService, activeTerritories, territoryChoices 
 export class InviteForm implements OnInit {
   private readonly invitations = inject(InvitationService);
   private readonly territories = inject(TerritoryService);
-  protected readonly territoryOptions = signal<TerritoryChoice[]>([]);
+  protected readonly territoryOptions = signal<TerritoryGroup[]>([]);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly fieldErrors = signal<Record<string, string>>({});
@@ -81,7 +85,7 @@ export class InviteForm implements OnInit {
     try {
       // Même liste que l'écran des localités : une localité ajoutée (pays compris) y figure aussitôt.
       const list = await this.territories.managed();
-      this.territoryOptions.set(territoryChoices(activeTerritories(list)));
+      this.territoryOptions.set(territoryGroups(activeTerritories(list)));
     } catch (error) {
       this.error.set(readProblem(error).message);
     }

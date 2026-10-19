@@ -92,21 +92,39 @@ export function activeTerritories(list: ManagedTerritory[]): ManagedTerritory[] 
   return list.filter((item) => active(item));
 }
 
-/** Territoire proposé dans une liste déroulante : les communes sont décalées sous leur région. */
+/** Territoire proposé dans une liste déroulante. */
 export interface TerritoryChoice {
   id: number;
   label: string;
 }
 
+/** Groupe d'une liste déroulante : « Pays », ou une région (« Sénégal › Dakar ») avec ses communes. */
+export interface TerritoryGroup {
+  label: string;
+  options: TerritoryChoice[];
+}
+
 /**
- * Territoires du périmètre en liste déroulante, présentés en arbre par un retrait. Chaque ligne porte
- * son type (« Dakar (région) », « Dakar (commune) ») : sur téléphone, le retrait ne suffit pas à les distinguer.
+ * Territoires du périmètre en liste déroulante groupée. Les pays forment le groupe « Pays » ; chaque région
+ * ouvre son groupe (« Sénégal › Dakar »), où « Dakar — toute la région » précède ses communes. Une fois la
+ * liste fermée, le choix reste clair : « Dakar — toute la région » n'est pas la commune « Dakar ».
  */
-export function territoryChoices(list: ManagedTerritory[]): TerritoryChoice[] {
-  const depth = (path: string) => path.split(' › ').length;
-  const top = Math.min(...list.map((item) => depth(item.path)));
-  return list.map((item) => ({
-    id: item.id,
-    label: `${'\u00a0\u00a0'.repeat(depth(item.path) - top)}${item.name} (${item.kind_label.toLowerCase()}${item.is_active ? '' : ', inactif'})`,
-  }));
+export function territoryGroups(list: ManagedTerritory[]): TerritoryGroup[] {
+  const groups = new Map<string, TerritoryChoice[]>();
+  for (const item of list) {
+    const group =
+      item.kind === 'pays'
+        ? 'Pays'
+        : item.kind === 'region'
+          ? item.path
+          : item.path.split(' › ').slice(0, -1).join(' › ') || 'Communes';
+    const scope =
+      item.kind === 'pays' ? ' — tout le pays' : item.kind === 'region' ? ' — toute la région' : '';
+    const inactive = item.is_active ? '' : item.kind === 'pays' ? ' (désactivé)' : ' (désactivée)';
+    groups.set(group, [
+      ...(groups.get(group) ?? []),
+      { id: item.id, label: `${item.name}${scope}${inactive}` },
+    ]);
+  }
+  return [...groups].map(([label, options]) => ({ label, options }));
 }

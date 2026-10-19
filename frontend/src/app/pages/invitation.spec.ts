@@ -91,10 +91,15 @@ describe('Invitation au bureau', () => {
       { id: 10, name: 'Sous Fermée', kind: 'commune', kind_label: 'Commune', path: 'Sénégal › Fermée › Sous Fermée', parent: 9, is_active: true },
     ]);
     await flush();
-    const options = [...root().querySelectorAll<HTMLOptionElement>('select[name=territory] option')];
-    const labels = options.map((option) => option.textContent!.trim());
-    expect(labels).toEqual([
-      'Aucun territoire', 'Sénégal (pays)', 'Dakar (région)', 'Dakar (commune)', 'Keur Massar (commune)', 'France (pays)',
+    const select = root().querySelector<HTMLSelectElement>('select[name=territory]')!;
+    expect(select.querySelector(':scope > option')!.textContent!.trim()).toBe('Aucun territoire');
+    const groups = [...select.querySelectorAll('optgroup')].map((group) => [
+      group.label,
+      ...[...group.querySelectorAll('option')].map((option) => option.textContent!.trim()),
+    ]);
+    expect(groups).toEqual([
+      ['Pays', 'Sénégal — tout le pays', 'France — tout le pays'],
+      ['Sénégal › Dakar', 'Dakar — toute la région', 'Dakar', 'Keur Massar'],
     ]);
     input('first_name', 'Fatou');
     input('last_name', 'Sow');
