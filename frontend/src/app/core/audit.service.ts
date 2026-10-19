@@ -8,6 +8,7 @@ export type AuditAction =
   | 'demande_refusee'
   | 'lien_renvoye'
   | 'statut_modifie'
+  | 'fiche_modifiee'
   | 'invitation_envoyee'
   | 'liste_exportee';
 

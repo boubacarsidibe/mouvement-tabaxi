@@ -43,6 +43,17 @@ export interface MemberRecord extends ListedMember {
   status_history: StatusChange[] | null;
   /** Fondateur : tout compte ; coordonnateur : les membres simples de sa zone ; jamais son propre compte. */
   can_change_status: boolean;
+  /** Tout le bureau modifie la fiche d'un autre coordonnateur ; jamais celle d'un fondateur ni la sienne. */
+  can_edit: boolean;
+}
+
+/** Ce que le bureau peut changer sur la fiche d'un coordonnateur. */
+export interface CoordinatorEdit {
+  first_name: string;
+  last_name: string;
+  territory: number;
+  phone: string;
+  address: string;
 }
 
 export interface MemberPage {
@@ -97,6 +108,10 @@ export class MembersService {
 
   get(id: string): Promise<MemberRecord> {
     return firstValueFrom(this.http.get<MemberRecord>(`/api/members/${id}/`));
+  }
+
+  updateCoordinator(id: string, changes: CoordinatorEdit): Promise<MemberRecord> {
+    return firstValueFrom(this.http.patch<MemberRecord>(`/api/members/${id}/`, changes));
   }
 
   changeStatus(id: string, status: MemberStatus, reason: string): Promise<MemberRecord> {

@@ -163,10 +163,27 @@ class CoordinatorsBaseTests(BaseTestCase):
         names = self.names(self.get(self.founder, role='coordonnateur'))
         self.assertEqual(names, ['Khady', 'Mamadou', 'Rokhaya'])
 
-    def test_un_coordonnateur_voit_les_coordonnateurs_de_son_territoire(self):
-        self.assertEqual(self.names(self.get(self.coord_dakar, role=self.bureau)), ['Mamadou', 'Rokhaya'])
-        self.assertEqual(self.names(self.get(self.coord_pikine, role=self.bureau)), ['Rokhaya'])
-        self.assertEqual(self.names(self.get(self.coord_thies, role=self.bureau)), ['Khady'])
+    def test_un_coordonnateur_voit_tout_le_bureau_ou_qu_il_soit(self):
+        everyone = ['Ibrahima', 'Khady', 'Mamadou', 'Rokhaya']
+        for user in (self.coord_dakar, self.coord_pikine, self.coord_thies):
+            self.assertEqual(self.names(self.get(user, role=self.bureau)), everyone, user.email)
+
+    def test_les_membres_simples_restent_limites_au_territoire(self):
+        self.assertEqual(self.names(self.get(self.coord_dakar)), ['Awa', 'Bineta', 'Cheikh'])
+        self.assertEqual(self.names(self.get(self.coord_thies)), ['Dame', 'Élimane'])
+
+    def test_la_fiche_d_un_coordonnateur_d_un_autre_territoire_s_ouvre(self):
+        self.client.force_login(self.coord_thies)
+        response = self.client.get(f'/api/members/{self.coord_pikine.member.public_id}/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['first_name'], 'Rokhaya')
+
+    def test_la_fiche_d_un_membre_simple_d_un_autre_territoire_reste_introuvable(self):
+        self.client.force_login(self.coord_thies)
+        self.assertEqual(self.client.get(f'/api/members/{self.awa.member.public_id}/').status_code, 404)
+
+    def test_un_membre_simple_ne_voit_aucune_liste(self):
+        self.assertEqual(self.get(self.awa, role=self.bureau).status_code, 403)
 
     def test_memes_filtres_que_la_base_des_membres(self):
         names = self.names(self.get(self.founder, role=self.bureau, territory=self.dakar_region.pk))

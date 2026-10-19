@@ -10,7 +10,7 @@ from territories.serializers import TerritorySummarySerializer
 
 from .models import Member, MemberStatusChange
 from .photos import prepare_photo
-from .status import can_change_status
+from .status import can_change_status, can_edit_coordinator
 
 PHONE_FORMAT = RegexValidator(
     r'^\+?[0-9][0-9 ().-]{6,24}$',
@@ -218,16 +218,21 @@ class MemberDetailSerializer(MemberListSerializer):
     photo_url = serializers.SerializerMethodField()
     status_history = serializers.SerializerMethodField()
     can_change_status = serializers.SerializerMethodField()
+    can_edit = serializers.SerializerMethodField()
 
     class Meta(MemberListSerializer.Meta):
         fields = MemberListSerializer.Meta.fields + (
-            'phone', 'address', 'photo_url', 'status_history', 'can_change_status'
+            'phone', 'address', 'photo_url', 'status_history', 'can_change_status', 'can_edit'
         )
         read_only_fields = fields
 
     def get_can_change_status(self, member):
         request = self.context.get('request')
         return request is not None and can_change_status(request.user, member)
+
+    def get_can_edit(self, member):
+        request = self.context.get('request')
+        return request is not None and can_edit_coordinator(request.user, member)
 
     def get_photo_url(self, member):
         return f'/api/members/{member.public_id}/photo/' if member.photo else None
@@ -263,3 +268,59 @@ class StatusChangeSerializer(serializers.Serializer):
         if required and not data['reason']:
             raise serializers.ValidationError({'reason': [required]})
         return data
+
+
+class CoordinatorEditSerializer(serializers.ModelSerializer):
+    """Modification de la fiche d'un coordonnateur par le bureau : nom, territoire, téléphone, adresse."""
+
+    LABELS = {
+        'first_name': 'prénom',
+        'last_name': 'nom',
+        'territory': 'territoire',
+        'phone': 'téléphone',
+        'address': 'adresse',
+    }
+
+    first_name = serializers.CharField(source='user.first_name', max_length=150, required=False)
+    last_name = serializers.CharField(source='user.last_name', max_length=150, required=False)
+    territory = serializers.PrimaryKeyRelatedField(
+        source='user.territory', queryset=Territory.objects.filter(is_active=True), required=False
+    )
+    phone = serializers.CharField(max_length=30, required=False, allow_blank=True, validators=[PHONE_FORMAT])
+    address = serializers.CharField(max_length=255, required=False, allow_blank=True)
+
+    class Meta:
+        model = Member
+        fields = ('first_name', 'last_name', 'territory', 'phone', 'address')
+
+    def validate_first_name(self, value):
+        return self._required(value)
+
+    def validate_last_name(self, value):
+        return self._required(value)
+
+    @staticmethod
+    def _required(value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError('Ce champ est obligatoire.')
+        return value
+
+    def changed_fields(self):
+        """Libellés des champs dont la valeur change, pour le journal."""
+        member = self.instance
+        changed = []
+        for name, value in self.validated_data.items():
+            if name == 'user':
+                changed += [self.LABELS[field] for field, new in value.items() if getattr(member.user, field) != new]
+            elif getattr(member, name) != value:
+                changed.append(self.LABELS[name])
+        return changed
+
+    def update(self, member, validated_data):
+        user_data = validated_data.pop('user', {})
+        if user_data:
+            for field, value in user_data.items():
+                setattr(member.user, field, value)
+            member.user.save(update_fields=list(user_data))
+        return super().update(member, validated_data)

@@ -250,7 +250,10 @@ export class RequestsList implements OnInit {
                 }
               }
             </p>
-            <p>Si le lien a expiré ou s’est perdu, envoyez-en un nouveau : l’ancien cessera de fonctionner.</p>
+            <p>
+              Le lien vient d’être envoyé par courriel : attendez quelques minutes avant d’en renvoyer un. Si le
+              lien a expiré ou s’est perdu, envoyez-en un nouveau : l’ancien cessera de fonctionner.
+            </p>
             @if (error()) {
               <p class="form-error" role="alert">{{ error() }}</p>
             }

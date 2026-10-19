@@ -507,6 +507,36 @@ describe('Fiche d’un membre', () => {
     expect(root.textContent).not.toContain('Historique du statut');
   });
 
+  it('un coordonnateur modifie la fiche d’un autre coordonnateur', async () => {
+    const record = { ...RECORD, role: 'coordonnateur', status_history: null, can_change_status: false, can_edit: true };
+    await open(TEST_COORDINATOR, record);
+    expect(button('Suspendre')).toBeUndefined();
+    button('Modifier la fiche')!.click();
+    await settle();
+    http.expectOne('/api/territories/').flush([
+      { id: 1, name: 'Sénégal', kind: 'pays', kind_label: 'Pays', children: [
+        { id: 2, name: 'Dakar', kind: 'region', kind_label: 'Région', children: [] },
+      ] },
+    ]);
+    await settle();
+    const first = root.querySelector('input[name="first_name"]') as HTMLInputElement;
+    first.value = 'Aminatou';
+    first.dispatchEvent(new Event('input'));
+    (root.querySelector('form.edit-form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    const request = http.expectOne('/api/members/6f1c2a7e-3b9d-4c51-9a8e-2d4f0b7c1e93/');
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body.first_name).toBe('Aminatou');
+    request.flush({ ...record, first_name: 'Aminatou' });
+    await settle();
+    expect(root.textContent).toContain('Aminatou');
+    expect(root.textContent).toContain('La fiche a été mise à jour.');
+  });
+
+  it('ne propose pas de modifier la fiche quand le serveur ne l’autorise pas', async () => {
+    await open(TEST_COORDINATOR, { ...RECORD, can_edit: false });
+    expect(button('Modifier la fiche')).toBeUndefined();
+  });
+
   it('ne propose pas de révoquer un autre membre fondateur, et explique pourquoi', async () => {
     await open(TEST_FOUNDER, { ...RECORD, role: 'fondateur', role_label: 'Membre fondateur', can_change_status: false });
     expect(root.querySelector('.decision-panel')).toBeNull();

@@ -20,6 +20,7 @@ class AuditEntry(AppendOnlyModel):
         STATUS_CHANGED = 'statut_modifie', 'Statut modifié'
         INVITATION_SENT = 'invitation_envoyee', 'Invitation envoyée'
         LIST_EXPORTED = 'liste_exportee', 'Liste exportée'
+        MEMBER_UPDATED = 'fiche_modifiee', 'Fiche modifiée'
 
     # Rubrique affichée à côté de chaque action.
     CATEGORIES = {
@@ -29,6 +30,7 @@ class AuditEntry(AppendOnlyModel):
         Action.STATUS_CHANGED: ('membres', 'Membres'),
         Action.INVITATION_SENT: ('acces', 'Accès'),
         Action.LIST_EXPORTED: ('export', 'Export'),
+        Action.MEMBER_UPDATED: ('membres', 'Membres'),
     }
 
     action = models.CharField('action', max_length=30, choices=Action.choices, db_index=True)

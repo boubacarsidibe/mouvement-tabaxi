@@ -7,6 +7,7 @@ import { readProblem } from '../core/api-problem';
 import { AuthService } from '../core/auth.service';
 import {
   ListedMember,
+  CoordinatorEdit,
   MemberFilters,
   MemberOrdering,
   MemberPage,
@@ -14,7 +15,7 @@ import {
   MemberStatus,
   MembersService,
 } from '../core/members.service';
-import { TerritoryService, territoryChoices } from '../core/territories.service';
+import { TerritoryNode, TerritoryService, territoryChoices } from '../core/territories.service';
 import { ExportButton } from '../shared/export-button';
 
 const STATUSES: { value: MemberStatus | ''; label: string }[] = [
@@ -332,6 +333,14 @@ const REASON_REQUIRED: Partial<Record<MemberStatus, string>> = {
   radie: 'Indiquez le motif de la radiation.',
 };
 
+/** Territoires de l'arbre public à plat, avec un retrait par niveau. */
+function flatten(nodes: TerritoryNode[], depth = 0): { id: number; label: string }[] {
+  return nodes.flatMap((node) => [
+    { id: node.id, label: `${'\u00a0\u00a0'.repeat(depth)}${node.name} (${node.kind_label.toLowerCase()})` },
+    ...flatten(node.children, depth + 1),
+  ]);
+}
+
 /** Fiche d'un membre : coordonnées, statut du compte et, pour qui en a le droit, le changement de statut. */
 @Component({
   selector: 'app-member-detail',
@@ -362,6 +371,39 @@ const REASON_REQUIRED: Partial<Record<MemberStatus, string>> = {
               >{{ person.status_label }}</span
             >
           </div>
+          @if (editing()) {
+            <form class="edit-form" (ngSubmit)="save()">
+              <label
+                >Prénom
+                <input name="first_name" [ngModel]="form().first_name" (ngModelChange)="patch('first_name', $event)" required />
+              </label>
+              <label
+                >Nom
+                <input name="last_name" [ngModel]="form().last_name" (ngModelChange)="patch('last_name', $event)" required />
+              </label>
+              <label
+                >Territoire
+                <select name="territory" [ngModel]="form().territory" (ngModelChange)="patch('territory', +$event)">
+                  @for (option of territoryOptions(); track option.id) {
+                    <option [ngValue]="option.id">{{ option.label }}</option>
+                  }
+                </select>
+              </label>
+              <label
+                >Téléphone
+                <input name="phone" type="tel" [ngModel]="form().phone" (ngModelChange)="patch('phone', $event)" />
+              </label>
+              <label
+                >Adresse
+                <input name="address" [ngModel]="form().address" (ngModelChange)="patch('address', $event)" />
+              </label>
+              @if (error()) {
+                <p class="form-error" role="alert">{{ error() }}</p>
+              }
+              <button class="btn btn-green" type="submit" [disabled]="busy()">Enregistrer</button>
+              <button class="btn" type="button" (click)="stopEditing()">Annuler</button>
+            </form>
+          } @else {
           <dl class="detail-list">
             <div>
               <dt>Courriel</dt>
@@ -384,6 +426,13 @@ const REASON_REQUIRED: Partial<Record<MemberStatus, string>> = {
               <dd>{{ person.joined_on | date: 'dd/MM/yyyy' }}</dd>
             </div>
           </dl>
+          @if (person.can_edit) {
+            <button class="btn btn-outline" type="button" (click)="startEditing()">Modifier la fiche</button>
+          }
+          @if (done() && !canManage()) {
+            <p class="inline-success" role="status">✓ {{ done() }}</p>
+          }
+          }
           @if (person.status_history; as history) {
             <h3>Historique du statut</h3>
             @for (change of history; track change.id) {
@@ -480,8 +529,19 @@ const REASON_REQUIRED: Partial<Record<MemberStatus, string>> = {
 export class MemberDetail implements OnInit {
   private readonly members = inject(MembersService);
   private readonly route = inject(ActivatedRoute);
+  private readonly territories = inject(TerritoryService);
   protected readonly auth = inject(AuthService);
   protected readonly member = signal<MemberRecord | null>(null);
+  protected readonly editing = signal(false);
+  protected readonly form = signal<CoordinatorEdit>({
+    first_name: '',
+    last_name: '',
+    territory: 0,
+    phone: '',
+    address: '',
+  });
+  /** Tous les territoires actifs : un coordonnateur peut être rattaché à n'importe lequel. */
+  protected readonly territoryOptions = signal<{ id: number; label: string }[]>([]);
   /** Statut en cours de saisie du motif (suspension ou radiation), `null` sinon. */
   protected readonly target = signal<MemberStatus | null>(null);
   protected readonly reason = signal('');
@@ -509,6 +569,56 @@ export class MemberDetail implements OnInit {
           ? 'Ce membre est introuvable ou ne fait pas partie de votre territoire.'
           : problem.message,
       );
+    }
+  }
+
+  protected async startEditing() {
+    const current = this.member();
+    if (!current) return;
+    this.error.set('');
+    this.done.set('');
+    this.form.set({
+      first_name: current.first_name,
+      last_name: current.last_name,
+      territory: current.territory?.id ?? 0,
+      phone: current.phone,
+      address: current.address,
+    });
+    this.editing.set(true);
+    if (!this.territoryOptions().length) {
+      try {
+        this.territoryOptions.set(flatten(await this.territories.tree()));
+      } catch {
+        this.territoryOptions.set(
+          current.territory ? [{ id: current.territory.id, label: current.territory.name }] : [],
+        );
+      }
+    }
+  }
+
+  protected stopEditing() {
+    this.error.set('');
+    this.editing.set(false);
+  }
+
+  protected patch<K extends keyof CoordinatorEdit>(field: K, value: CoordinatorEdit[K]) {
+    this.form.update((current) => ({ ...current, [field]: value }));
+  }
+
+  protected async save() {
+    const current = this.member();
+    if (!current) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      this.member.set(await this.members.updateCoordinator(current.id, this.form()));
+      this.editing.set(false);
+      this.done.set('La fiche a été mise à jour.');
+    } catch (error) {
+      const problem = readProblem(error);
+      this.error.set(Object.values(problem.fields)[0] ?? problem.message);
+    } finally {
+      this.busy.set(false);
     }
   }
 

@@ -94,11 +94,12 @@ class FigureTests(DashboardTestCase):
         self.assertEqual(data['scope']['territory']['name'], 'Dakar')
         self.assertEqual(data['scope']['all'], False)
         self.assertEqual(data['active_members'], 4)  # Awa, Bineta, Cheikh, Dame
-        self.assertEqual(data['coordinators'], 1)  # lui-même : le coordonnateur suspendu n'est pas compté
+        # Tout le bureau actif : lui, le coordonnateur de Thiès et le fondateur (le suspendu n'est pas compté).
+        self.assertEqual(data['coordinators'], 3)
         self.assertEqual(data['pending_applications'], 1)  # la demande de Pikine seulement
         self.assertEqual(data['joined_this_month'], 1)
         other = self.get(self.coord_thies)  # région de Thiès : Mbour
-        self.assertEqual((other['active_members'], other['coordinators'], other['pending_applications']), (2, 1, 1))
+        self.assertEqual((other['active_members'], other['coordinators'], other['pending_applications']), (2, 3, 1))
 
     def test_les_chiffres_correspondent_aux_listes(self):
         for user in (self.founder, self.coord_dakar, self.coord_thies):
@@ -138,7 +139,7 @@ class TerritoryBreakdownTests(DashboardTestCase):
 
     def test_repartition_limitee_au_territoire(self):
         rows = self.get(self.coord_dakar)['territories']
-        self.assertEqual([(r['territory']['name'], r['members'], r['coordinators']) for r in rows], [('Pikine', 3, 0), ('Rufisque', 1, 0), ('Dakar', 0, 1)])
+        self.assertEqual([(r['territory']['name'], r['members'], r['coordinators']) for r in rows], [('Pikine', 3, 0), ('Rufisque', 1, 0), ('Dakar', 0, 1), ('Thiès', 0, 1)])
         self.assertNotIn('Mbour', [r['territory']['name'] for r in rows])
 
     def test_la_somme_de_la_repartition_est_le_total(self):
