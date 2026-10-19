@@ -72,3 +72,4 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Le 
 ### Corrigé
 
 - Invitation d'un coordonnateur : la liste des territoires reprend celle de l'écran des localités, si bien qu'une localité qui vient d'être ajoutée, pays compris, est proposée tout de suite. Une localité dont la région ou le pays est désactivé n'y est plus proposée.
+- Listes de localités du bureau (invitation, base des membres, programmes) : chaque ligne indique son type, « Dakar (région) » ou « Dakar (commune) », pour les distinguer sur téléphone.

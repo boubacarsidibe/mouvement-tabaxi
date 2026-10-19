@@ -79,11 +79,12 @@ describe('Invitation au bureau', () => {
     expect(root().textContent).toContain('Invitation envoyée à mamadou@example.org');
   });
 
-  it('propose aussitôt une localité nouvellement ajoutée, pays compris', async () => {
+  it('propose aussitôt une localité nouvellement ajoutée, pays compris, et distingue la région de la commune du même nom', async () => {
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/inviter');
     http.expectOne('/api/territories/managed/').flush([
       ...MANAGED,
+      { id: 6, name: 'Dakar', kind: 'commune', kind_label: 'Commune', path: 'Sénégal › Dakar › Dakar', parent: 5, is_active: true },
       { id: 7, name: 'Keur Massar', kind: 'commune', kind_label: 'Commune', path: 'Sénégal › Dakar › Keur Massar', parent: 5, is_active: true },
       { id: 8, name: 'France', kind: 'pays', kind_label: 'Pays', path: 'France', parent: null, is_active: true },
       { id: 9, name: 'Fermée', kind: 'region', kind_label: 'Région', path: 'Sénégal › Fermée', parent: 1, is_active: false },
@@ -92,7 +93,9 @@ describe('Invitation au bureau', () => {
     await flush();
     const options = [...root().querySelectorAll<HTMLOptionElement>('select[name=territory] option')];
     const labels = options.map((option) => option.textContent!.trim());
-    expect(labels).toEqual(['Aucun territoire', 'Sénégal', 'Dakar', 'Keur Massar', 'France']);
+    expect(labels).toEqual([
+      'Aucun territoire', 'Sénégal (pays)', 'Dakar (région)', 'Dakar (commune)', 'Keur Massar (commune)', 'France (pays)',
+    ]);
     input('first_name', 'Fatou');
     input('last_name', 'Sow');
     input('email', 'fatou@example.org');

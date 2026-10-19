@@ -98,12 +98,15 @@ export interface TerritoryChoice {
   label: string;
 }
 
-/** Territoires du périmètre en liste déroulante, présentés en arbre par un retrait (inactifs signalés). */
+/**
+ * Territoires du périmètre en liste déroulante, présentés en arbre par un retrait. Chaque ligne porte
+ * son type (« Dakar (région) », « Dakar (commune) ») : sur téléphone, le retrait ne suffit pas à les distinguer.
+ */
 export function territoryChoices(list: ManagedTerritory[]): TerritoryChoice[] {
   const depth = (path: string) => path.split(' › ').length;
   const top = Math.min(...list.map((item) => depth(item.path)));
   return list.map((item) => ({
     id: item.id,
-    label: `${'\u00a0\u00a0'.repeat(depth(item.path) - top)}${item.name}${item.is_active ? '' : ' (inactif)'}`,
+    label: `${'\u00a0\u00a0'.repeat(depth(item.path) - top)}${item.name} (${item.kind_label.toLowerCase()}${item.is_active ? '' : ', inactif'})`,
   }));
 }
