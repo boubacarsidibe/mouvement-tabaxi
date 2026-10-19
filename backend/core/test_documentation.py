@@ -83,11 +83,7 @@ class HostingDocumentationTests(SimpleTestCase):
         doc = read('docs/DEPLOIEMENT.md')
         vercel = json.loads(read('backend/vercel.json'))
         self.assertIn(f'`{vercel["buildCommand"]}`', doc)
-        railway = json.loads(read('backend/railway.json'))
-        self.assertIn(f'`{railway["deploy"]["startCommand"]}`', doc)
-        self.assertIn(f'`{railway["deploy"]["healthcheckPath"]}`', doc)
 
     def test_journal_des_modifications_cite_l_hebergement(self):
         changelog = read('CHANGELOG.md')
         self.assertIn('Vercel', changelog)
-        self.assertIn('Railway', changelog)

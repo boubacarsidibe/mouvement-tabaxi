@@ -91,7 +91,7 @@ ADMIN_ROUTE = (
     'print("ouverte" if any(str(p.pattern) == "admin/" for p in get_resolver().url_patterns) else "fermée")'
 )
 
-# Le point de contrôle /api/health/ échappe à la redirection (contrôle de santé de Railway).
+# Une requête en http est renvoyée vers https.
 REDIRECT = (
     'from django.test import Client; '
     'r = Client().get("/api/auth/me/", HTTP_HOST="tabaxi.example.org"); '

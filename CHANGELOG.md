@@ -68,3 +68,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Le 
 
 - Backend : les limites d'envoi des formulaires publics (adhésion, inscription, mot de passe oublié) sont comptées dans un cache partagé en base (`tabaxi_cache`, créée par migration), commun à toutes les instances en ligne.
 - Backend : sans `DJANGO_DEBUG=1`, le serveur se comporte désormais comme en production. En local, copier `backend/.env.example` en `backend/.env` (#63).
+
+### Retiré
+
+- Préparation de l'hébergement sur Railway : le site, l'API et la base restent sur Vercel et Neon. `backend/railway.json`, `backend/gunicorn.conf.py` et `gunicorn` sont retirés, ainsi que l'acceptation d'office des hôtes Railway et l'exception http du contrôle de santé `/api/health/` (il passe en https comme le reste) ; `docs/DEPLOIEMENT.md` et le README ne parlent plus que de Vercel.
