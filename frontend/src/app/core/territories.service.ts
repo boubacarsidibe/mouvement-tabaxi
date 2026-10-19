@@ -84,18 +84,29 @@ export function regionsOf(tree: TerritoryNode[]): TerritoryNode[] {
   return tree.flatMap((country) => (country.kind === 'pays' ? country.children : [country]));
 }
 
+/** Localités actives dont aucun parent n'est désactivé : désactiver une région retire aussi ses communes des formulaires. */
+export function activeTerritories(list: ManagedTerritory[]): ManagedTerritory[] {
+  const byId = new Map(list.map((item) => [item.id, item]));
+  const active = (item: ManagedTerritory | undefined): boolean =>
+    !item || (item.is_active && active(item.parent === null ? undefined : byId.get(item.parent)));
+  return list.filter((item) => active(item));
+}
+
 /** Territoire proposé dans une liste déroulante : les communes sont décalées sous leur région. */
 export interface TerritoryChoice {
   id: number;
   label: string;
 }
 
-/** Territoires du périmètre en liste déroulante, présentés en arbre par un retrait (inactifs signalés). */
+/**
+ * Territoires du périmètre en liste déroulante, présentés en arbre par un retrait. Chaque ligne porte
+ * son type (« Dakar (région) », « Dakar (commune) ») : sur téléphone, le retrait ne suffit pas à les distinguer.
+ */
 export function territoryChoices(list: ManagedTerritory[]): TerritoryChoice[] {
   const depth = (path: string) => path.split(' › ').length;
   const top = Math.min(...list.map((item) => depth(item.path)));
   return list.map((item) => ({
     id: item.id,
-    label: `${'\u00a0\u00a0'.repeat(depth(item.path) - top)}${item.name}${item.is_active ? '' : ' (inactif)'}`,
+    label: `${'\u00a0\u00a0'.repeat(depth(item.path) - top)}${item.name} (${item.kind_label.toLowerCase()}${item.is_active ? '' : ', inactif'})`,
   }));
 }

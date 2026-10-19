@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { readProblem } from '../core/api-problem';
 import { InvitationService } from '../core/invitation.service';
-import { TerritoryNode, TerritoryService, regionsOf } from '../core/territories.service';
+import { TerritoryChoice, TerritoryService, activeTerritories, territoryChoices } from '../core/territories.service';
 
 /** Formulaire d'invitation d'un coordonnateur (ou d'un fondateur), réservé aux fondateurs. */
 @Component({
@@ -47,13 +47,8 @@ import { TerritoryNode, TerritoryService, regionsOf } from '../core/territories.
           >Territoire (obligatoire pour un coordonnateur)
           <select name="territory">
             <option value="">Aucun territoire</option>
-            @for (region of regions(); track region.id) {
-              <optgroup [label]="region.name">
-                <option [value]="region.id">{{ region.name }}</option>
-                @for (commune of region.children; track commune.id) {
-                  <option [value]="commune.id">{{ commune.name }}</option>
-                }
-              </optgroup>
+            @for (option of territoryOptions(); track option.id) {
+              <option [value]="option.id">{{ option.label }}</option>
             }
           </select>
           @if (fieldErrors()['territory']; as message) {
@@ -76,7 +71,7 @@ import { TerritoryNode, TerritoryService, regionsOf } from '../core/territories.
 export class InviteForm implements OnInit {
   private readonly invitations = inject(InvitationService);
   private readonly territories = inject(TerritoryService);
-  protected readonly regions = signal<TerritoryNode[]>([]);
+  protected readonly territoryOptions = signal<TerritoryChoice[]>([]);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly fieldErrors = signal<Record<string, string>>({});
@@ -84,7 +79,9 @@ export class InviteForm implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      this.regions.set(regionsOf(await this.territories.tree()));
+      // Même liste que l'écran des localités : une localité ajoutée (pays compris) y figure aussitôt.
+      const list = await this.territories.managed();
+      this.territoryOptions.set(territoryChoices(activeTerritories(list)));
     } catch (error) {
       this.error.set(readProblem(error).message);
     }

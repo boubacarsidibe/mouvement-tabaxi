@@ -199,8 +199,8 @@ describe('Programmes du bureau', () => {
       await settle();
       expect(Array.from(field('territory').querySelectorAll('option')).map((o) => o.textContent)).toEqual([
         'Choisir une localité',
-        'Dakar',
-        '  Pikine',
+        'Dakar (région)',
+        '  Pikine (commune)',
       ]);
       expect((field('territory') as unknown as HTMLSelectElement).value).toBe('4');
       expect((field('manager') as unknown as HTMLSelectElement).value).toBe('2'); // lui-même, s'il peut être responsable
