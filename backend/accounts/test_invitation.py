@@ -139,6 +139,31 @@ class AcceptInvitationTests(InvitationTestCase):
         self.assertEqual(login.status_code, 200)
         self.assertEqual(login.json()['role'], 'coordonnateur')
 
+    def test_coordonnateur_d_une_localite_qui_vient_d_etre_ajoutee(self):
+        def add(name, kind, parent=None):
+            response = self.client.post(
+                '/api/territories/managed/', {'name': name, 'kind': kind, 'parent': parent, 'is_active': True},
+                content_type='application/json',
+            )
+            self.assertEqual(response.status_code, 201)
+            return response.json()['id']
+
+        pays = add('Mali', 'pays')
+        region = add('Kayes', 'region', pays)
+        commune = add('Nioro', 'commune', region)
+        for index, (territory, zone) in enumerate(
+            ((pays, ['Mali', 'Kayes', 'Nioro']), (region, ['Kayes', 'Nioro']), (commune, ['Nioro']))
+        ):
+            with self.subTest(territory=zone[0]):
+                self.client.force_login(self.fondateur)
+                email = f'coord{index}@example.org'
+                self.assertEqual(self.accept(self.invited_token(email=email, territory=territory)).status_code, 201)
+                user = User.objects.get(email=email)
+                self.assertEqual(user.territory_id, territory)
+                managed = self.client.get('/api/territories/managed/')
+                self.assertEqual([item['name'] for item in managed.json()], zone)
+                self.client.logout()
+
     def test_la_personne_invitee_recoit_son_dossier_de_membre(self):
         token = self.invited_token()
         self.accept(token)

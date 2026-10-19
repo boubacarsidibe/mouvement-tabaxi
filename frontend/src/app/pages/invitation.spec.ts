@@ -87,6 +87,7 @@ describe('Invitation au bureau', () => {
       { id: 7, name: 'Keur Massar', kind: 'commune', kind_label: 'Commune', path: 'Sénégal › Dakar › Keur Massar', parent: 5, is_active: true },
       { id: 8, name: 'France', kind: 'pays', kind_label: 'Pays', path: 'France', parent: null, is_active: true },
       { id: 9, name: 'Fermée', kind: 'region', kind_label: 'Région', path: 'Sénégal › Fermée', parent: 1, is_active: false },
+      { id: 10, name: 'Sous Fermée', kind: 'commune', kind_label: 'Commune', path: 'Sénégal › Fermée › Sous Fermée', parent: 9, is_active: true },
     ]);
     await flush();
     const options = [...root().querySelectorAll<HTMLOptionElement>('select[name=territory] option')];

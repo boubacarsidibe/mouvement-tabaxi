@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { readProblem } from '../core/api-problem';
 import { InvitationService } from '../core/invitation.service';
-import { TerritoryChoice, TerritoryService, territoryChoices } from '../core/territories.service';
+import { TerritoryChoice, TerritoryService, activeTerritories, territoryChoices } from '../core/territories.service';
 
 /** Formulaire d'invitation d'un coordonnateur (ou d'un fondateur), réservé aux fondateurs. */
 @Component({
@@ -81,7 +81,7 @@ export class InviteForm implements OnInit {
     try {
       // Même liste que l'écran des localités : une localité ajoutée (pays compris) y figure aussitôt.
       const list = await this.territories.managed();
-      this.territoryOptions.set(territoryChoices(list.filter((item) => item.is_active)));
+      this.territoryOptions.set(territoryChoices(activeTerritories(list)));
     } catch (error) {
       this.error.set(readProblem(error).message);
     }
