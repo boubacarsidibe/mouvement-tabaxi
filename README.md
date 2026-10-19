@@ -30,7 +30,7 @@ Le détail complet est dans le [cahier des charges](docs/Cahier-des-charges-TABA
 | Cahier des charges (v1.0) | Rédigé, à valider par les fondateurs |
 | Backend Django | API REST sous `/api/` : adhésion, examen des demandes, finalisation, connexion, espace membre, bases du bureau, programmes, journal des actions |
 | Frontend Angular | Écrans publics, espace membre et interface du bureau reliés à l'API, sans données fictives |
-| Mise en ligne | En production sur Vercel (site et API) avec une base PostgreSQL Neon ; Railway préparé pour l'API (voir [DEPLOIEMENT.md](docs/DEPLOIEMENT.md)) |
+| Mise en ligne | En production sur Vercel (site et API) avec une base PostgreSQL Neon (voir [DEPLOIEMENT.md](docs/DEPLOIEMENT.md)) |
 | Organisation | Sprints, issues et documentation en place |
 
 Rendu prévu le **29 octobre 2026** : demande d'adhésion, examen par un fondateur, acceptation et courriel, finalisation de l'inscription, espace membre. Le déroulé de la démonstration est dans [DEMONSTRATION.md](docs/DEMONSTRATION.md).
@@ -40,7 +40,7 @@ Rendu prévu le **29 octobre 2026** : demande d'adhésion, examen par un fondate
 - **Backend :** Python 3.12, Django 6, Django REST Framework
 - **Frontend :** Angular, TypeScript
 - **Base de données :** SQLite en local ; PostgreSQL (Neon) en ligne
-- **Hébergement :** Vercel pour le site et l'API ; Railway visé pour l'API (voir [DEPLOIEMENT.md](docs/DEPLOIEMENT.md))
+- **Hébergement :** Vercel pour le site et l'API (voir [DEPLOIEMENT.md](docs/DEPLOIEMENT.md))
 
 ## Structure du dépôt
 

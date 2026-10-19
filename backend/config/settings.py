@@ -49,12 +49,6 @@ if not DEBUG and not TESTING and (SECRET_KEY in DEV_SECRET_KEYS or len(SECRET_KE
     )
 
 ALLOWED_HOSTS = env_list(os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1'))
-# Sur Railway, le domaine public du service et l'hôte du contrôle de santé (appelé avant
-# chaque mise en service) sont ajoutés d'eux-mêmes : un oubli bloquerait le déploiement.
-if os.environ.get('RAILWAY_ENVIRONMENT_NAME'):
-    for host in (os.environ.get('RAILWAY_PUBLIC_DOMAIN', ''), 'healthcheck.railway.app'):
-        if host and host not in ALLOWED_HOSTS:
-            ALLOWED_HOSTS.append(host)
 
 # Clés de chiffrement des données sensibles en base (voir core/crypto.py), séparées par des
 # virgules : la première chiffre, toutes déchiffrent. Obligatoires en production ; en local
@@ -168,9 +162,6 @@ if not DEBUG and not TESTING:
     # En production, tout passe par https : redirection, HSTS, cookies jamais envoyés en clair.
     # (Les tests parlent en http ; cette configuration est vérifiée par « check --deploy ».)
     SECURE_SSL_REDIRECT = env_flag(os.environ.get('SECURE_SSL_REDIRECT', '1'))
-    # Sauf le point de contrôle : Railway l'appelle en http, directement sur le port du
-    # serveur, et n'accepte qu'une réponse 2xx (une redirection bloquerait la mise en service).
-    SECURE_REDIRECT_EXEMPT = [r'^api/health/$']
     SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS', str(365 * 24 * 3600)))
     SECURE_HSTS_INCLUDE_SUBDOMAINS = env_flag(os.environ.get('SECURE_HSTS_INCLUDE_SUBDOMAINS', '1'))
     # L'inscription à la liste « preload » des navigateurs est quasi définitive : décision à prendre

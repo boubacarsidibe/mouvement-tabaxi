@@ -1,42 +1,25 @@
-"""Préparation de l'hébergement du serveur sur Railway (#52), sans casser Vercel."""
+"""Hébergement du serveur sur Vercel : fichiers et réglages de production lus dans l'environnement."""
 
 import json
 import re
-import runpy
 from pathlib import Path
-from unittest import mock
 
 from django.conf import settings
 from django.test import SimpleTestCase
-from django.urls import resolve
 
 from config.env import env_list, origin_of, origins_from_env
 from core.test_security import run_production
-from core.views import health
 
 BACKEND_DIR = Path(settings.BASE_DIR)
 SITE = 'https://mouvement-tabaxi-app.vercel.app'
-RAILWAY = {
-    'RAILWAY_ENVIRONMENT_NAME': 'production',
-    'RAILWAY_PUBLIC_DOMAIN': 'mouvement-tabaxi-api.up.railway.app',
-    # Base en mémoire : le point de contrôle se connecte vraiment à la base.
-    'DATABASE_URL': 'sqlite://:memory:',
-}
-NOT_RAILWAY = {'RAILWAY_ENVIRONMENT_NAME': '', 'RAILWAY_PUBLIC_DOMAIN': ''}
-
 SHOW_ORIGINS = (
     'import json; from django.conf import settings as s; print(json.dumps({'
     '"hosts": s.ALLOWED_HOSTS, "cors": s.CORS_ALLOWED_ORIGINS, '
     '"csrf": s.CSRF_TRUSTED_ORIGINS, "frontend": s.FRONTEND_URL}))'
 )
-
-# Requêtes envoyées en http, comme le contrôle de santé de Railway sur le port du serveur.
-HTTP_REQUESTS = (
-    'from django.test import Client; c = Client(); '
-    'r = c.get("/api/health/", HTTP_HOST="healthcheck.railway.app"); print("sante", r.status_code); '
-    'r = c.get("/api/health/", HTTP_HOST="intrus.example.org"); print("intrus", r.status_code); '
-    'r = c.get("/api/auth/me/", HTTP_HOST="mouvement-tabaxi-api.up.railway.app"); '
-    'print("autre", r.status_code, r["Location"])'
+HEALTH_OVER_HTTP = (
+    'from django.test import Client; '
+    'r = Client().get("/api/health/", HTTP_HOST="tabaxi.example.org"); print(r.status_code, r["Location"])'
 )
 
 
@@ -44,40 +27,20 @@ def last_json(result):
     return json.loads(result.stdout.strip().splitlines()[-1])
 
 
-class RailwayFilesTests(SimpleTestCase):
-    def test_railway_json(self):
-        config = json.loads((BACKEND_DIR / 'railway.json').read_text(encoding='utf-8'))
-        deploy = config['deploy']
-        # gunicorn sert l'application WSGI du projet, avec ses réglages (port compris).
-        self.assertEqual(deploy['startCommand'], 'gunicorn config.wsgi --config gunicorn.conf.py')
-        self.assertEqual(settings.WSGI_APPLICATION, 'config.wsgi.application')
-        # Migrations avant chaque mise en service : un échec garde l'ancienne version en ligne.
-        self.assertEqual(deploy['preDeployCommand'], ['python manage.py migrate --noinput'])
-        self.assertEqual(deploy['healthcheckPath'], '/api/health/')
-        self.assertIs(resolve(deploy['healthcheckPath']).func, health)
-        self.assertEqual(config['build']['builder'], 'RAILPACK')
-
-    def test_gunicorn_ecoute_sur_le_port_donne_par_railway(self):
-        path = str(BACKEND_DIR / 'gunicorn.conf.py')
-        with mock.patch.dict('os.environ', {'PORT': '4321'}):
-            config = runpy.run_path(path)
-        self.assertEqual(config['bind'], '0.0.0.0:4321')
-        self.assertEqual(config['workers'], 2)
-        self.assertEqual(config['timeout'], 60)
-        with mock.patch.dict('os.environ', {'WEB_CONCURRENCY': '3'}):
-            self.assertEqual(runpy.run_path(path)['workers'], 3)
-
-    def test_gunicorn_fige_dans_les_dependances(self):
-        lines = (BACKEND_DIR / 'requirements.txt').read_text(encoding='utf-8').splitlines()
-        self.assertEqual([line for line in lines if re.fullmatch(r'gunicorn==\d+\.\d+\.\d+', line)], ['gunicorn==26.2.0'])
-
+class HostingFilesTests(SimpleTestCase):
     def test_python_3_12(self):
         self.assertEqual((BACKEND_DIR / '.python-version').read_text(encoding='utf-8').strip(), '3.12')
 
     def test_vercel_garde_ses_migrations(self):
-        # L'API tourne encore sur Vercel : sa configuration reste en place.
         config = json.loads((BACKEND_DIR / 'vercel.json').read_text(encoding='utf-8'))
         self.assertEqual(config['buildCommand'], 'python manage.py migrate --noinput')
+
+    def test_plus_de_configuration_railway(self):
+        # L'API reste sur Vercel : la préparation Railway est retirée.
+        for name in ('railway.json', 'gunicorn.conf.py'):
+            self.assertFalse((BACKEND_DIR / name).exists(), name)
+        requirements = (BACKEND_DIR / 'requirements.txt').read_text(encoding='utf-8')
+        self.assertNotIn('gunicorn', requirements)
 
 
 class OriginsTests(SimpleTestCase):
@@ -94,28 +57,17 @@ class OriginsTests(SimpleTestCase):
         self.assertEqual(origins_from_env(f'{SITE}/, {SITE},http://localhost:4200'), [SITE, 'http://localhost:4200'])
 
 
-class RailwayProductionTests(SimpleTestCase):
-    def test_hotes_de_railway_ajoutes(self):
-        result = run_production('shell', '-c', SHOW_ORIGINS, **RAILWAY)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(
-            last_json(result)['hosts'],
-            ['tabaxi.example.org', 'mouvement-tabaxi-api.up.railway.app', 'healthcheck.railway.app'],
-        )
-
-    def test_hotes_inchanges_hors_de_railway(self):
-        result = run_production('shell', '-c', SHOW_ORIGINS, **NOT_RAILWAY)
+class ProductionOriginsTests(SimpleTestCase):
+    def test_hotes_lus_dans_l_environnement(self):
+        result = run_production('shell', '-c', SHOW_ORIGINS)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(last_json(result)['hosts'], ['tabaxi.example.org'])
 
-    def test_controle_de_sante_en_http_sans_redirection(self):
-        result = run_production('shell', '-c', HTTP_REQUESTS, **RAILWAY)
+    def test_controle_de_sante_aussi_redirige_vers_https(self):
+        # Plus d'exception pour le contrôle de santé de Railway : tout passe en https.
+        result = run_production('shell', '-c', HEALTH_OVER_HTTP)
         self.assertEqual(result.returncode, 0, result.stderr)
-        lines = result.stdout.strip().splitlines()[-3:]
-        self.assertEqual(lines[0], 'sante 200')
-        # Les autres hôtes restent refusés, les autres adresses passent toujours en https.
-        self.assertEqual(lines[1], 'intrus 400')
-        self.assertEqual(lines[2], 'autre 301 https://mouvement-tabaxi-api.up.railway.app/api/auth/me/')
+        self.assertEqual(result.stdout.strip().splitlines()[-1], '301 https://tabaxi.example.org/api/health/')
 
     def test_origines_lues_dans_l_environnement(self):
         result = run_production(
@@ -143,8 +95,11 @@ class RailwayProductionTests(SimpleTestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('deploiement.W001', result.stdout + result.stderr)
 
-    def test_controle_de_deploiement_railway_sans_alerte(self):
-        result = run_production('check', '--deploy', FRONTEND_URL=SITE, CORS_ALLOWED_ORIGINS=f'{SITE}/', **RAILWAY)
+    def test_controle_de_deploiement_vercel_sans_alerte(self):
+        result = run_production(
+            'check', '--deploy', FRONTEND_URL=SITE, CORS_ALLOWED_ORIGINS=f'{SITE}/',
+            DJANGO_ALLOWED_HOSTS='mouvement-tabaxi-api.vercel.app',
+        )
         output = result.stdout + result.stderr
         self.assertEqual(result.returncode, 0, output)
         warnings = [line for line in output.splitlines() if re.search(r'\((security|mail|deploiement|corsheaders)\.', line)]
