@@ -13,11 +13,12 @@ from rest_framework.exceptions import ValidationError
 from accounts.models import User
 from core.filters import read_period
 from territories.models import Territory
-from territories.scope import scope_queryset, subtree_ids
+from territories.scope import subtree_ids, visible_territory_ids
 
 from .models import Member
 
 UNKNOWN_TERRITORY = 'Localité inconnue.'
+BUREAU_ROLES = (User.Role.COORDONNATEUR, User.Role.FONDATEUR)
 
 ORDERINGS = {
     'name': ('user__last_name', 'user__first_name'),
@@ -28,9 +29,19 @@ DEFAULT_ORDERING = '-date'
 
 
 def scoped_members(user):
-    """Membres que le bureau peut voir : tout pour un fondateur, son territoire et ceux qui en dépendent sinon."""
+    """Membres que le bureau peut voir.
+
+    Un fondateur voit tout. Un coordonnateur voit les membres simples de son territoire et de ceux qui
+    en dépendent, et tous les membres du bureau exécutif (coordonnateurs et fondateurs), où qu'ils soient.
+    Hors du bureau, personne n'est visible.
+    """
     queryset = Member.objects.select_related('user__territory__parent__parent')
-    return scope_queryset(queryset, user, 'user__territory', adhesions=True)
+    if not user.is_bureau:
+        return queryset.none()
+    ids = visible_territory_ids(user, adhesions=True)
+    if ids is None:
+        return queryset
+    return queryset.filter(Q(user__territory__in=ids) | Q(user__role__in=BUREAU_ROLES))
 
 
 def read_roles(params):

@@ -144,6 +144,8 @@ class DecisionView(APIView):
             application = decide()
         except services.AlreadyDecided as error:
             return Response({'detail': str(error), 'code': 'already_decided'}, status=status.HTTP_409_CONFLICT)
+        except services.ResendTooSoon as error:
+            return Response({'detail': str(error), 'code': 'resend_too_soon'}, status=status.HTTP_409_CONFLICT)
         except services.NotAccepted as error:
             return Response({'detail': str(error), 'code': 'not_accepted'}, status=status.HTTP_409_CONFLICT)
         except EmailNotSent:

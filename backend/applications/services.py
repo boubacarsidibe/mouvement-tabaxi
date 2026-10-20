@@ -5,6 +5,7 @@ d'échec de l'envoi, la transaction est annulée, la demande reste « À examine
 ``EmailNotSent`` remonte jusqu'au fondateur.
 """
 
+from datetime import timedelta
 from urllib.parse import urlencode
 
 from django.conf import settings
@@ -29,6 +30,21 @@ class NotAccepted(Exception):
         super().__init__(
             "Le lien d'inscription ne peut être renvoyé que pour une demande « Acceptée » "
             f'(statut actuel : {application.get_status_display()}).'
+        )
+
+
+RESEND_DELAY = timedelta(minutes=10)
+
+
+class ResendTooSoon(Exception):
+    """Un lien vient d'être envoyé : un second courriel arriverait en double et rendrait le premier inutilisable."""
+
+    def __init__(self, minutes):
+        self.minutes = minutes
+        super().__init__(
+            "Un lien d'inscription vient d'être envoyé à cette personne. Laissez-lui le temps de le recevoir : "
+            f'vous pourrez en envoyer un nouveau dans {minutes} minute{"s" if minutes > 1 else ""} '
+            "si le courriel n'arrive pas."
         )
 
 
@@ -102,9 +118,12 @@ def resend_link(application, *, by):
         if application.status != Application.Status.ACCEPTEE:
             raise NotAccepted(application)
         now = timezone.now()
-        RegistrationLink.objects.filter(application=application, used_at__isnull=True, expires_at__gt=now).update(
-            expires_at=now
-        )
+        valid = RegistrationLink.objects.filter(application=application, used_at__isnull=True, expires_at__gt=now)
+        latest = valid.order_by('-created_at').first()
+        if latest is not None and now - latest.created_at < RESEND_DELAY:
+            remaining = RESEND_DELAY - (now - latest.created_at)
+            raise ResendTooSoon(max(1, -(-int(remaining.total_seconds()) // 60)))
+        valid.update(expires_at=now)
         record(
             AuditEntry.Action.LINK_RESENT,
             actor=by,

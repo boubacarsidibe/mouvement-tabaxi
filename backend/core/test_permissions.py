@@ -196,6 +196,23 @@ class ReadRightsTests(RightsTestCase):
                 self.assertIn(status, (401, 403), f'{persona} {url}')
 
 
+class EditRightsTests(RightsTestCase):
+    """Fiche d'un coordonnateur : modifiable par le bureau, jamais par un membre ni sans connexion."""
+
+    def test_modifier_la_fiche_d_un_coordonnateur(self):
+        self.check('patch', f'/api/members/{self.target_coordinator.public_id}/', BUREAU, {'first_name': 'Autre'})
+
+    def test_la_fiche_d_un_fondateur_ou_d_un_membre_simple_ne_se_modifie_pas_ici(self):
+        for member in (self.members[FOUNDER], self.members[DEVELOPER], self.target_member):
+            for persona in ALL:
+                status, _ = self.call(persona, 'patch', f'/api/members/{member.public_id}/', {'first_name': 'Autre'})
+                self.assertIn(status, DENIED, f'{persona} {member.user.email}')
+
+    def test_telephone_et_adresse_d_un_coordonnateur_seulement_par_qui_les_voit(self):
+        url = f'/api/members/{self.target_coordinator.public_id}/'
+        self.check('patch', url, {FOUNDER, MANAGER, DEVELOPER}, {'phone': '+221 77 111 11 11'})
+
+
 class ScopeRightsTests(RightsTestCase):
     """Périmètre : un coordonnateur ne sort pas de son territoire ; un gestionnaire voit toutes les adhésions mais
     garde son périmètre pour les programmes."""

@@ -1,4 +1,5 @@
 from django.contrib.auth import login
+from django.db import transaction
 from django.http import FileResponse, Http404
 from rest_framework import generics, status
 from rest_framework.pagination import PageNumberPagination
@@ -12,6 +13,8 @@ from accounts.permissions import IsBureau
 from accounts.permissions import IsAccountManager, IsDeveloperAccount
 from accounts.serializers import UserSerializer
 from audit.exports import export_list
+from audit.models import AuditEntry
+from audit.services import person_name, record
 
 from .filters import describe_filters, filter_members, order_members, read_roles, scoped_members
 from .erasure import ErasureRefused, erase_account
@@ -19,6 +22,7 @@ from .managers import ManagerRefused, set_manager
 from .privacy import can_see_contact
 from .registration import LinkProblem, check_link, complete_registration
 from .serializers import (
+    CoordinatorEditSerializer,
     ErasureSerializer,
     ManagerSerializer,
     MemberDetailSerializer,
@@ -28,7 +32,14 @@ from .serializers import (
     RegistrationSerializer,
     StatusChangeSerializer,
 )
-from .status import StatusChangeRefused, can_change_status, change_status, refusal_detail
+from .status import (
+    EDIT_REFUSED,
+    StatusChangeRefused,
+    can_change_status,
+    can_edit_coordinator,
+    change_status,
+    refusal_detail,
+)
 
 
 def link_problem_response(problem):
@@ -177,7 +188,12 @@ class MemberExportView(APIView):
 
 
 class MemberDetailView(generics.RetrieveAPIView):
-    """Fiche d'un membre. Hors du territoire de la personne connectée : 404."""
+    """Fiche d'un membre (GET) ; modification de la fiche d'un coordonnateur par le bureau (PATCH).
+
+    Hors du périmètre de la personne connectée : 404. Les coordonnateurs et fondateurs sont visibles de
+    tout le bureau, où qu'ils soient. La modification change le nom, le territoire, le téléphone et l'adresse
+    d'un coordonnateur, jamais sa propre fiche (profil) ni son rôle, son courriel ou son statut.
+    """
 
     permission_classes = [IsBureau]
     lookup_field = 'public_id'
@@ -186,6 +202,34 @@ class MemberDetailView(generics.RetrieveAPIView):
 
     def get_queryset(self):
         return scoped_members(self.request.user)
+
+    def patch(self, request, pk):
+        member = self.get_object()
+        if not can_edit_coordinator(request.user, member):
+            return Response({'detail': EDIT_REFUSED}, status=status.HTTP_403_FORBIDDEN)
+        # Un coordonnateur ne lit pas le téléphone ni l'adresse d'un autre membre du bureau : il ne les modifie pas non plus.
+        hidden = [name for name in ('phone', 'address') if name in request.data and not can_see_contact(request.user, member)]
+        if hidden:
+            return Response(
+                {name: ['Seuls les fondateurs et les gestionnaires modifient cette information.'] for name in hidden},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        serializer = CoordinatorEditSerializer(member, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            changes = serializer.changed_fields()
+            serializer.save()
+            if changes:
+                record(
+                    AuditEntry.Action.MEMBER_UPDATED,
+                    actor=request.user,
+                    subject=person_name(member.user),
+                    number=member.number,
+                    role_label=member.user.get_role_display(),
+                    changes=changes,
+                )
+        member = scoped_members(request.user).get(pk=member.pk)
+        return Response(MemberDetailSerializer(member, context={'request': request}).data)
 
 
 class MemberEraseView(APIView):

@@ -25,6 +25,8 @@ class ResendLinkTestCase(AcceptTestCase):
         self.accept()
         _, self.old_token = token_from_email(mail.outbox[0])
         mail.outbox.clear()
+        # Le lien date d'une heure : le renvoi n'est refusé que dans les minutes qui suivent un envoi.
+        RegistrationLink.objects.update(created_at=timezone.now() - timedelta(hours=1))
 
     def resend(self, application=None):
         application = application or self.awa
@@ -35,6 +37,28 @@ class ResendLinkTestCase(AcceptTestCase):
 
     def expire_links(self):
         RegistrationLink.objects.update(expires_at=timezone.now() - timedelta(minutes=1))
+
+
+class ResendTooSoonTests(ResendLinkTestCase):
+    def test_un_renvoi_juste_apres_l_envoi_est_refuse_et_n_envoie_rien(self):
+        RegistrationLink.objects.update(created_at=timezone.now() - timedelta(minutes=2))
+        response = self.resend()
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()['code'], 'resend_too_soon')
+        self.assertIn('8 minutes', response.json()['detail'])
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertEqual(self.check(self.old_token).status_code, 200)  # le premier lien reste valable
+        self.assertFalse(AuditEntry.objects.filter(action=AuditEntry.Action.LINK_RESENT).exists())
+
+    def test_apres_le_delai_le_renvoi_est_possible(self):
+        RegistrationLink.objects.update(created_at=timezone.now() - timedelta(minutes=11))
+        self.assertEqual(self.resend().status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_un_lien_expire_se_renvoie_aussitot(self):
+        RegistrationLink.objects.update(created_at=timezone.now() - timedelta(minutes=1))
+        self.expire_links()
+        self.assertEqual(self.resend().status_code, 200)
 
 
 class ResendLinkTests(ResendLinkTestCase):

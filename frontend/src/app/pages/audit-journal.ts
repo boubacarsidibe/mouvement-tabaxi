@@ -19,6 +19,7 @@ const ACTIONS: { value: AuditAction | ''; label: string }[] = [
   { value: 'demande_refusee', label: 'Demande refusée' },
   { value: 'lien_renvoye', label: 'Lien d’inscription renvoyé' },
   { value: 'statut_modifie', label: 'Statut modifié' },
+  { value: 'fiche_modifiee', label: 'Fiche modifiée' },
   { value: 'invitation_envoyee', label: 'Invitation envoyée' },
   { value: 'liste_exportee', label: 'Liste exportée' },
 ];

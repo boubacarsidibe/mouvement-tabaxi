@@ -122,7 +122,9 @@ describe('Base des membres', () => {
 
   it('liste les membres du serveur, sans données fictives', async () => {
     const params = await open('/bureau/membres');
-    expect(params.has('role')).toBe(false); // les membres simples par défaut
+    // La base des membres réunit tout le monde : membres simples, coordonnateurs et fondateurs.
+    expect(params.get('role')).toBe('membre,coordonnateur,fondateur');
+    expect(root.textContent).toContain('Membre simple');
     expect(root.textContent).toContain('Aminata Ndiaye');
     expect(root.textContent).toContain('TBX-2026-00012');
     expect(root.textContent).toContain('Pikine');
@@ -208,6 +210,18 @@ describe('Base des membres', () => {
     expect(['territory', 'joined_from', 'joined_to', 'status', 'search'].some((k) => request.request.params.has(k))).toBe(false);
     request.flush(PAGE([LISTED]));
     await settle();
+  });
+
+  it('filtre par fonction : membres simples, coordonnateurs ou fondateurs', async () => {
+    await open('/bureau/membres', [LISTED, COORDINATOR, FOUNDER_ROW]);
+    expect(root.textContent).toContain('Coordonnateur');
+    expect(root.textContent).toContain('Membre fondateur');
+    const labels = Array.from(select('Filtrer par fonction')!.querySelectorAll('option')).map((o) => o.textContent?.trim());
+    expect(labels).toEqual(['Toutes les fonctions', 'Membre simple', 'Coordonnateur', 'Membre fondateur']);
+    choose(select('Filtrer par fonction')!, 'coordonnateur');
+    nextList((params) => params.get('role') === 'coordonnateur').flush(PAGE([COORDINATOR]));
+    await settle();
+    expect(root.textContent).toContain('Mamadou Diop');
   });
 
   it('filtre par statut et recherche par nom', async () => {
@@ -505,6 +519,36 @@ describe('Fiche d’un membre', () => {
     expect(button('Suspendre')).toBeUndefined();
     expect(button('Radier')).toBeUndefined();
     expect(root.textContent).not.toContain('Historique du statut');
+  });
+
+  it('un coordonnateur modifie la fiche d’un autre coordonnateur', async () => {
+    const record = { ...RECORD, role: 'coordonnateur', status_history: null, can_change_status: false, can_edit: true };
+    await open(TEST_COORDINATOR, record);
+    expect(button('Suspendre')).toBeUndefined();
+    button('Modifier la fiche')!.click();
+    await settle();
+    http.expectOne('/api/territories/').flush([
+      { id: 1, name: 'Sénégal', kind: 'pays', kind_label: 'Pays', children: [
+        { id: 2, name: 'Dakar', kind: 'region', kind_label: 'Région', children: [] },
+      ] },
+    ]);
+    await settle();
+    const first = root.querySelector('input[name="first_name"]') as HTMLInputElement;
+    first.value = 'Aminatou';
+    first.dispatchEvent(new Event('input'));
+    (root.querySelector('form.edit-form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    const request = http.expectOne('/api/members/6f1c2a7e-3b9d-4c51-9a8e-2d4f0b7c1e93/');
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body.first_name).toBe('Aminatou');
+    request.flush({ ...record, first_name: 'Aminatou' });
+    await settle();
+    expect(root.textContent).toContain('Aminatou');
+    expect(root.textContent).toContain('La fiche a été mise à jour.');
+  });
+
+  it('ne propose pas de modifier la fiche quand le serveur ne l’autorise pas', async () => {
+    await open(TEST_COORDINATOR, { ...RECORD, can_edit: false });
+    expect(button('Modifier la fiche')).toBeUndefined();
   });
 
   it('un gestionnaire supprime un compte avec un motif', async () => {

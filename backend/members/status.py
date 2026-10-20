@@ -51,6 +51,22 @@ def can_change_status(actor, member):
     return True
 
 
+EDIT_REFUSED = (
+    "Seules les fiches des coordonnateurs se modifient ici. Un membre simple ou un fondateur modifie "
+    "ses informations depuis son profil."
+)
+
+
+def can_edit_coordinator(actor, member):
+    """Qui peut modifier la fiche de ce coordonnateur, déjà pris dans le périmètre de ``actor``.
+
+    Tout membre du bureau (coordonnateur ou fondateur) modifie la fiche d'un autre coordonnateur :
+    nom, territoire, téléphone et adresse. Le rôle, le courriel et le statut ne changent pas par là.
+    Chacun modifie sa propre fiche depuis son profil.
+    """
+    return actor.is_bureau and member.user_id != actor.pk and member.user.role == User.Role.COORDONNATEUR
+
+
 def refusal_detail(member):
     """Message du refus (403) quand ``can_change_status`` répond non pour le compte d'un autre."""
     return FOUNDER_PROTECTED if member.user.role == User.Role.FONDATEUR else MANAGERS_ONLY

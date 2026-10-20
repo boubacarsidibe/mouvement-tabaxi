@@ -19,6 +19,11 @@ def describe(entry):
         if d.get('reason'):
             text += f" · Motif : {d['reason']}"
         return text
+    if entry.action == action.MEMBER_UPDATED:
+        text = ' · '.join(part for part in (d.get('number'), d.get('role_label')) if part)
+        if d.get('changes'):
+            text += f" · Modifié : {', '.join(d['changes'])}"
+        return text
     if entry.action == action.INVITATION_SENT:
         return ' · '.join(part for part in (d.get('role_label'), d.get('territory') or 'Tous les territoires', d.get('email')) if part)
     if entry.action == action.INVITATION_CANCELLED:

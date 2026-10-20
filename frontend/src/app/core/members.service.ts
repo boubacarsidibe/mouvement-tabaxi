@@ -50,6 +50,17 @@ export interface MemberRecord extends ListedMember {
   can_erase: boolean;
   /** Le développeur seul donne ou retire la marque « gestionnaire », à un coordonnateur ou un fondateur. */
   can_set_manager: boolean;
+  /** Tout le bureau modifie la fiche d'un autre coordonnateur ; jamais celle d'un fondateur ni la sienne. */
+  can_edit: boolean;
+}
+
+/** Ce que le bureau peut changer sur la fiche d'un coordonnateur. */
+export interface CoordinatorEdit {
+  first_name: string;
+  last_name: string;
+  territory: number;
+  phone?: string;
+  address?: string;
 }
 
 export interface MemberPage {
@@ -115,6 +126,10 @@ export class MembersService {
 
   erase(id: string, reason: string): Promise<MemberRecord> {
     return firstValueFrom(this.http.post<MemberRecord>(`/api/members/${id}/erase/`, { reason }));
+  }
+
+  updateCoordinator(id: string, changes: CoordinatorEdit): Promise<MemberRecord> {
+    return firstValueFrom(this.http.patch<MemberRecord>(`/api/members/${id}/`, changes));
   }
 
   changeStatus(id: string, status: MemberStatus, reason: string): Promise<MemberRecord> {
