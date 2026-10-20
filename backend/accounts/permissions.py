@@ -13,6 +13,46 @@ class IsFounder(BasePermission):
         return bool(user and user.is_authenticated and user.role == User.Role.FONDATEUR)
 
 
+class IsDeveloper(BasePermission):
+    """Réservé au développeur de la plateforme (journal des actions), pas même aux fondateurs."""
+
+    message = 'Le journal des actions est réservé au développeur de la plateforme.'
+
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(user and user.is_authenticated and user.is_developer)
+
+
+class IsDeveloperAccount(BasePermission):
+    """Réservé au développeur : choix des gestionnaires des adhésions."""
+
+    message = 'Seul le développeur de la plateforme choisit les gestionnaires des adhésions.'
+
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(user and user.is_authenticated and user.is_developer)
+
+
+class IsAccountManager(BasePermission):
+    """Réservé aux gestionnaires des adhésions et au développeur : décisions sur les demandes, statuts, suppressions."""
+
+    message = 'Seuls les gestionnaires des adhésions ont accès à cette fonction.'
+
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(user and user.is_authenticated and user.can_manage_accounts)
+
+
+class IsFounderOrDeveloper(BasePermission):
+    """Fondateurs et développeur : invitations au bureau."""
+
+    message = 'Seuls les membres fondateurs ont accès à cette fonction.'
+
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(user and user.is_authenticated and (user.role == User.Role.FONDATEUR or user.is_developer))
+
+
 class IsBureau(BasePermission):
     """Réservé au bureau exécutif : coordonnateurs et fondateurs.
 

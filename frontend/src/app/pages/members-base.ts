@@ -169,7 +169,7 @@ function messageOf(error: unknown): string {
                 @if (kind() === 'accounts') {
                   <td data-label="Courriel">{{ item.email }}</td>
                 }
-                <td data-label="Fonction">{{ item.role_label }}</td>
+                <td data-label="Fonction">{{ item.role_label }}@if (item.is_manager) { <span class="badge success">Gestionnaire</span> }</td>
               }
               <td data-label="Localité">{{ item.territory?.name ?? 'Tous les territoires' }}</td>
               <td data-label="Date">{{ item.joined_on | date: 'dd/MM/yyyy' }}</td>
@@ -361,7 +361,7 @@ function flatten(nodes: TerritoryNode[], depth = 0): { id: number; label: string
             <div>
               <p class="eyebrow">{{ person.number }}</p>
               <h2>{{ person.first_name }} {{ person.last_name }}</h2>
-              <p>{{ person.role_label }}{{ person.territory ? ' · ' + person.territory.name : '' }}</p>
+              <p>{{ person.role_label }}{{ person.is_manager ? ' · Gestionnaire des adhésions' : '' }}{{ person.territory ? ' · ' + person.territory.name : '' }}</p>
             </div>
             <span
               class="badge"
@@ -389,14 +389,16 @@ function flatten(nodes: TerritoryNode[], depth = 0): { id: number; label: string
                   }
                 </select>
               </label>
-              <label
-                >Téléphone
-                <input name="phone" type="tel" [ngModel]="form().phone" (ngModelChange)="patch('phone', $event)" />
-              </label>
-              <label
-                >Adresse
-                <input name="address" [ngModel]="form().address" (ngModelChange)="patch('address', $event)" />
-              </label>
+              @if (member()?.phone !== null) {
+                <label
+                  >Téléphone
+                  <input name="phone" type="tel" [ngModel]="form().phone" (ngModelChange)="patch('phone', $event)" />
+                </label>
+                <label
+                  >Adresse
+                  <input name="address" [ngModel]="form().address" (ngModelChange)="patch('address', $event)" />
+                </label>
+              }
               @if (error()) {
                 <p class="form-error" role="alert">{{ error() }}</p>
               }
@@ -407,7 +409,7 @@ function flatten(nodes: TerritoryNode[], depth = 0): { id: number; label: string
           <dl class="detail-list">
             <div>
               <dt>Courriel</dt>
-              <dd>{{ person.email }}</dd>
+              <dd>{{ person.email || 'Non communiqué' }}</dd>
             </div>
             <div>
               <dt>Téléphone</dt>
@@ -441,10 +443,9 @@ function flatten(nodes: TerritoryNode[], depth = 0): { id: number; label: string
                   ><strong>{{ change.from_status_label }} → {{ change.to_status_label }}</strong
                   ><small
                     >{{ change.changed_at | date: 'dd/MM/yyyy à HH:mm' }}
+                    <!-- Sans auteur : le développeur, dont les actions ne sont pas montrées. -->
                     @if (change.changed_by; as author) {
                       · par {{ author.first_name }} {{ author.last_name }}
-                    } @else {
-                      · par le développeur
                     }</small
                   >
                   @if (change.reason) {
@@ -517,6 +518,27 @@ function flatten(nodes: TerritoryNode[], depth = 0): { id: number; label: string
                 </button>
               }
             }
+          @if (person.can_erase) {
+            <h3>Supprimer le compte</h3>
+            @if (erasing()) {
+              <p>
+                Les données personnelles (nom, courriel, adresse, téléphone, photo) sont effacées pour toujours.
+                L’historique reste, sans la personne.
+              </p>
+              <label
+                >Motif de la suppression
+                <textarea rows="3" name="erase_reason" [ngModel]="eraseReason()" (ngModelChange)="eraseReason.set($event)"></textarea>
+              </label>
+              <button class="btn btn-danger-outline btn-wide" type="button" [disabled]="busy()" (click)="confirmErase()">
+                Supprimer définitivement
+              </button>
+              <button class="btn btn-wide" type="button" (click)="erasing.set(false)">Annuler</button>
+            } @else {
+              <button class="btn btn-danger-outline btn-wide" type="button" (click)="startErase()">
+                Supprimer le compte
+              </button>
+            }
+          }
           @if (done()) {
             <p class="inline-success" role="status">✓ {{ done() }}</p>
           }
@@ -545,6 +567,8 @@ export class MemberDetail implements OnInit {
   /** Statut en cours de saisie du motif (suspension ou radiation), `null` sinon. */
   protected readonly target = signal<MemberStatus | null>(null);
   protected readonly reason = signal('');
+  protected readonly erasing = signal(false);
+  protected readonly eraseReason = signal('');
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly done = signal('');
@@ -581,8 +605,8 @@ export class MemberDetail implements OnInit {
       first_name: current.first_name,
       last_name: current.last_name,
       territory: current.territory?.id ?? 0,
-      phone: current.phone,
-      address: current.address,
+      phone: current.phone ?? undefined,
+      address: current.address ?? undefined,
     });
     this.editing.set(true);
     if (!this.territoryOptions().length) {
@@ -617,6 +641,36 @@ export class MemberDetail implements OnInit {
     } catch (error) {
       const problem = readProblem(error);
       this.error.set(Object.values(problem.fields)[0] ?? problem.message);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected startErase() {
+    this.error.set('');
+    this.done.set('');
+    this.target.set(null);
+    this.eraseReason.set('');
+    this.erasing.set(true);
+  }
+
+  protected async confirmErase() {
+    const current = this.member();
+    if (!current) return;
+    const reason = this.eraseReason().trim();
+    if (!reason) {
+      this.error.set('Indiquez le motif de la suppression.');
+      return;
+    }
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      this.member.set(await this.members.erase(current.id, reason));
+      this.erasing.set(false);
+      this.done.set('Le compte a été supprimé : les données personnelles sont effacées.');
+    } catch (error) {
+      const problem = readProblem(error);
+      this.error.set(problem.fields['reason'] ?? problem.message);
     } finally {
       this.busy.set(false);
     }

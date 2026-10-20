@@ -12,4 +12,6 @@ urlpatterns = [
     path('members/<uuid:pk>/', views.MemberDetailView.as_view(), name='member-detail'),
     path('members/<uuid:pk>/photo/', views.MemberPhotoView.as_view(), name='member-photo'),
     path('members/<uuid:pk>/status/', views.MemberStatusView.as_view(), name='member-status'),
+    path('members/<uuid:pk>/erase/', views.MemberEraseView.as_view(), name='member-erase'),
+    path('members/<uuid:pk>/manager/', views.MemberManagerView.as_view(), name='member-manager'),
 ]

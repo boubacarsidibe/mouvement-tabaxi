@@ -14,7 +14,8 @@ export interface ListedMember {
   number: string;
   first_name: string;
   last_name: string;
-  email: string;
+  /** Courriel : le serveur ne l'envoie pas pour un membre du bureau à qui n'a pas à le voir (`null`). */
+  email: string | null;
   role: string;
   role_label: string;
   territory: TerritorySummary | null;
@@ -22,6 +23,8 @@ export interface ListedMember {
   joined_on: string;
   status: MemberStatus;
   status_label: string;
+  /** Gestionnaire des adhésions : coordonnateur ou fondateur chargé des adhésions, suspensions et suppressions. */
+  is_manager: boolean;
 }
 
 export interface StatusChange {
@@ -37,12 +40,16 @@ export interface StatusChange {
 
 /** Fiche d'un membre. L'historique des statuts n'est envoyé qu'à qui peut changer ce statut (`null` sinon). */
 export interface MemberRecord extends ListedMember {
-  phone: string;
-  address: string;
+  phone: string | null;
+  address: string | null;
   photo_url: string | null;
   status_history: StatusChange[] | null;
   /** Fondateur : tout compte ; coordonnateur : les membres simples de sa zone ; jamais son propre compte. */
   can_change_status: boolean;
+  /** Gestionnaires : effacer les données personnelles d'un compte (jamais le sien, ni un fondateur). */
+  can_erase: boolean;
+  /** Le développeur seul donne ou retire la marque « gestionnaire », à un coordonnateur ou un fondateur. */
+  can_set_manager: boolean;
   /** Tout le bureau modifie la fiche d'un autre coordonnateur ; jamais celle d'un fondateur ni la sienne. */
   can_edit: boolean;
 }
@@ -52,8 +59,8 @@ export interface CoordinatorEdit {
   first_name: string;
   last_name: string;
   territory: number;
-  phone: string;
-  address: string;
+  phone?: string;
+  address?: string;
 }
 
 export interface MemberPage {
@@ -67,6 +74,8 @@ export interface MemberFilters {
   /** Rôles recherchés, séparés par des virgules ; les membres simples si absent. */
   role?: string;
   status?: MemberStatus | '';
+  /** Seulement les gestionnaires (`true`) ou seulement ceux qui ne le sont pas (`false`). */
+  manager?: boolean;
   /** Territoire et tous ceux qui en dépendent. */
   territory?: number | '';
   /** Date d'adhésion de, au format AAAA-MM-JJ (bornes comprises). */
@@ -97,6 +106,7 @@ export class MembersService {
     let params = new HttpParams();
     if (filters.role) params = params.set('role', filters.role);
     if (filters.status) params = params.set('status', filters.status);
+    if (filters.manager !== undefined) params = params.set('manager', filters.manager ? 'true' : 'false');
     if (filters.territory) params = params.set('territory', filters.territory);
     if (filters.joined_from) params = params.set('joined_from', filters.joined_from);
     if (filters.joined_to) params = params.set('joined_to', filters.joined_to);
@@ -108,6 +118,14 @@ export class MembersService {
 
   get(id: string): Promise<MemberRecord> {
     return firstValueFrom(this.http.get<MemberRecord>(`/api/members/${id}/`));
+  }
+
+  setManager(id: string, manager: boolean): Promise<MemberRecord> {
+    return firstValueFrom(this.http.post<MemberRecord>(`/api/members/${id}/manager/`, { manager }));
+  }
+
+  erase(id: string, reason: string): Promise<MemberRecord> {
+    return firstValueFrom(this.http.post<MemberRecord>(`/api/members/${id}/erase/`, { reason }));
   }
 
   updateCoordinator(id: string, changes: CoordinatorEdit): Promise<MemberRecord> {

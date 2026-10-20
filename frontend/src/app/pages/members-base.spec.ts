@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { AuthService } from '../core/auth.service';
-import { TEST_COORDINATOR, TEST_FOUNDER } from '../core/testing';
+import { TEST_COORDINATOR, TEST_FOUNDER, TEST_MANAGER } from '../core/testing';
 import { MemberDetail, MembersList } from './members-base';
 
 const TERRITORY = { id: 4, name: 'Pikine', kind: 'commune', kind_label: 'Commune', path: 'Sénégal › Dakar › Pikine' };
@@ -537,6 +537,44 @@ describe('Fiche d’un membre', () => {
     expect(button('Modifier la fiche')).toBeUndefined();
   });
 
+  it('un gestionnaire supprime un compte avec un motif', async () => {
+    await open(TEST_MANAGER, { ...RECORD, can_erase: true });
+    button('Supprimer le compte')!.click();
+    await settle();
+    button('Supprimer définitivement')!.click();
+    await settle();
+    expect(root.textContent).toContain('Indiquez le motif de la suppression.');
+    const reason = root.querySelector('textarea[name="erase_reason"]') as HTMLTextAreaElement;
+    reason.value = 'Demande écrite de la personne.';
+    reason.dispatchEvent(new Event('input'));
+    button('Supprimer définitivement')!.click();
+    const request = http.expectOne('/api/members/6f1c2a7e-3b9d-4c51-9a8e-2d4f0b7c1e93/erase/');
+    expect(request.request.body).toEqual({ reason: 'Demande écrite de la personne.' });
+    request.flush({ ...RECORD, first_name: 'Compte', last_name: 'supprimé', can_erase: false, status: 'radie', status_label: 'Radié' });
+    await settle();
+    expect(root.textContent).toContain('Le compte a été supprimé');
+    expect(button('Supprimer le compte')).toBeUndefined();
+  });
+
+  it('ne propose pas la suppression quand le serveur ne l’autorise pas', async () => {
+    await open(TEST_FOUNDER, { ...RECORD, can_change_status: false, can_erase: false });
+    expect(button('Supprimer le compte')).toBeUndefined();
+  });
+
+  it('n’affiche pas les coordonnées que le serveur ne communique pas', async () => {
+    await open(TEST_COORDINATOR, {
+      ...RECORD,
+      role: 'coordonnateur',
+      email: null,
+      phone: null,
+      address: null,
+      can_change_status: false,
+      status_history: null,
+    });
+    expect(root.textContent).toContain('Non communiqué');
+    expect(root.textContent).not.toContain('null');
+  });
+
   it('ne propose pas de révoquer un autre membre fondateur, et explique pourquoi', async () => {
     await open(TEST_FOUNDER, { ...RECORD, role: 'fondateur', role_label: 'Membre fondateur', can_change_status: false });
     expect(root.querySelector('.decision-panel')).toBeNull();
@@ -545,7 +583,7 @@ describe('Fiche d’un membre', () => {
     expect(root.querySelector('.founder-note')?.textContent).toContain('ne peut être ni suspendu ni radié depuis la plateforme');
   });
 
-  it('nomme le développeur comme auteur d’un changement fait hors de la plateforme', async () => {
+  it('ne nomme pas l’auteur d’un changement fait par le développeur', async () => {
     await open(TEST_FOUNDER, {
       ...RECORD,
       status_history: [
@@ -561,7 +599,10 @@ describe('Fiche d’un membre', () => {
         },
       ],
     });
-    expect(root.textContent).toContain('par le développeur');
+    const row = root.querySelector('.history-row')?.textContent ?? '';
+    expect(row).toContain('Actif → Suspendu');
+    expect(row).not.toContain('par ');
+    expect(row).not.toContain('développeur');
   });
 
   it('ne laisse pas un fondateur changer son propre statut', async () => {

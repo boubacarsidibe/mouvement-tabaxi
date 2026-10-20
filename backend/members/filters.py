@@ -38,7 +38,7 @@ def scoped_members(user):
     queryset = Member.objects.select_related('user__territory__parent__parent')
     if not user.is_bureau:
         return queryset.none()
-    ids = visible_territory_ids(user)
+    ids = visible_territory_ids(user, adhesions=True)
     if ids is None:
         return queryset
     return queryset.filter(Q(user__territory__in=ids) | Q(user__role__in=BUREAU_ROLES))
@@ -57,6 +57,10 @@ def read_roles(params):
 def filter_members(queryset, params):
     """Applique les filtres de la requête à une liste de membres déjà limitée au périmètre."""
     queryset = queryset.filter(user__role__in=read_roles(params))
+
+    manager = params.get('manager')
+    if manager in ('true', 'false'):
+        queryset = queryset.filter(user__is_manager=(manager == 'true'))
 
     status = params.get('status')
     if status:

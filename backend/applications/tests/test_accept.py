@@ -27,11 +27,12 @@ class AcceptTestCase(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.fondateur = User.objects.create_user('fondateur@example.org', PASSWORD, role=User.Role.FONDATEUR)
+        cls.gestionnaire = User.objects.create_user('gestionnaire@example.org', PASSWORD, role=User.Role.COORDONNATEUR, is_manager=True)
         cls.coordonnateur = User.objects.create_user('coord@example.org', PASSWORD, role=User.Role.COORDONNATEUR)
         cls.awa = make_application(Territory.objects.get(name='Podor'))
 
     def setUp(self):
-        self.client.force_login(self.fondateur)
+        self.client.force_login(self.gestionnaire)
 
     def accept(self, application=None, **payload):
         application = application or self.awa
@@ -45,7 +46,7 @@ class AcceptTests(AcceptTestCase):
         data = response.json()
         self.assertEqual(data['status'], 'acceptee')
         self.assertEqual(data['status_label'], 'Acceptée')
-        self.assertEqual(data['decided_by']['email'], 'fondateur@example.org')
+        self.assertEqual(data['decided_by']['email'], 'gestionnaire@example.org')
         self.assertIsNotNone(data['decided_at'])
         self.assertEqual(data['internal_note'], 'Profil enseignant, utile pour les ateliers.')
 

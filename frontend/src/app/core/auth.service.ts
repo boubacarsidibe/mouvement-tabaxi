@@ -21,6 +21,10 @@ export interface CurrentUser {
   role: Role;
   role_label: string;
   is_bureau: boolean;
+  /** Compte du développeur de la plateforme : seul à voir le journal des actions. */
+  is_developer: boolean;
+  /** Gestionnaire des adhésions : coordonnateur ou fondateur choisi par le développeur. */
+  is_manager: boolean;
   territory: TerritorySummary | null;
 }
 
@@ -37,6 +41,9 @@ export class AuthService {
 
   readonly user = this.state.asReadonly();
   readonly isFounder = computed(() => this.state()?.role === 'fondateur');
+  readonly isDeveloper = computed(() => this.state()?.is_developer === true);
+  /** Seuls les gestionnaires des adhésions (et le développeur) décident des demandes, des statuts et des suppressions. */
+  readonly canManageAccounts = computed(() => this.state()?.is_manager === true || this.isDeveloper());
   readonly displayName = computed(() => {
     const user = this.state();
     if (!user) return '';

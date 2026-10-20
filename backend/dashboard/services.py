@@ -51,7 +51,7 @@ def territory_summary(territory):
 
 def scope_of(user):
     """Périmètre affiché en tête du tableau de bord : tout pour un fondateur, un territoire sinon."""
-    if user.is_founder or user.territory is None:
+    if user.sees_all_adhesions or user.territory is None:
         return {'all': True, 'territory': None}
     return {'all': False, 'territory': territory_summary(user.territory)}
 
@@ -118,7 +118,7 @@ def build(user):
     members = scoped_members(user)
     active = members.filter(status=Member.Status.ACTIF)
     pending = scope_queryset(
-        Application.objects.filter(status=Application.Status.A_EXAMINER), user, 'territory'
+        Application.objects.filter(status=Application.Status.A_EXAMINER), user, 'territory', adhesions=True
     )
     month_start = date(today.year, today.month, 1)
     programs = bureau_programs(user)
@@ -148,5 +148,7 @@ def build(user):
             }
             for application in pending.select_related('territory').order_by('-created_at', '-id')[:RECENT]
         ]
-        data['recent_actions'] = list(AuditEntry.objects.all()[:RECENT])
+    if user.is_developer:
+        # Le journal n'est montré qu'au développeur, sans ses propres actions.
+        data['recent_actions'] = list(AuditEntry.objects.shown()[:RECENT])
     return data

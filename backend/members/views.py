@@ -10,15 +10,21 @@ from rest_framework.views import APIView
 
 from accounts.models import User
 from accounts.permissions import IsBureau
+from accounts.permissions import IsAccountManager, IsDeveloperAccount
 from accounts.serializers import UserSerializer
 from audit.exports import export_list
 from audit.models import AuditEntry
 from audit.services import person_name, record
 
 from .filters import describe_filters, filter_members, order_members, read_roles, scoped_members
+from .erasure import ErasureRefused, erase_account
+from .managers import ManagerRefused, set_manager
+from .privacy import can_see_contact
 from .registration import LinkProblem, check_link, complete_registration
 from .serializers import (
     CoordinatorEditSerializer,
+    ErasureSerializer,
+    ManagerSerializer,
     MemberDetailSerializer,
     MemberListSerializer,
     MemberProfileSerializer,
@@ -163,7 +169,7 @@ class MemberExportView(APIView):
                 member.number,
                 member.user.last_name,
                 member.user.first_name,
-                member.user.email,
+                member.user.email if can_see_contact(request.user, member) else '',
                 member.user.get_role_display(),
                 member.user.territory.name if member.user.territory else 'Tous les territoires',
                 member.joined_on,
@@ -201,6 +207,13 @@ class MemberDetailView(generics.RetrieveAPIView):
         member = self.get_object()
         if not can_edit_coordinator(request.user, member):
             return Response({'detail': EDIT_REFUSED}, status=status.HTTP_403_FORBIDDEN)
+        # Un coordonnateur ne lit pas le téléphone ni l'adresse d'un autre membre du bureau : il ne les modifie pas non plus.
+        hidden = [name for name in ('phone', 'address') if name in request.data and not can_see_contact(request.user, member)]
+        if hidden:
+            return Response(
+                {name: ['Seuls les fondateurs et les gestionnaires modifient cette information.'] for name in hidden},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         serializer = CoordinatorEditSerializer(member, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         with transaction.atomic():
@@ -215,6 +228,43 @@ class MemberDetailView(generics.RetrieveAPIView):
                     role_label=member.user.get_role_display(),
                     changes=changes,
                 )
+        member = scoped_members(request.user).get(pk=member.pk)
+        return Response(MemberDetailSerializer(member, context={'request': request}).data)
+
+
+class MemberEraseView(APIView):
+    """Suppression définitive des données personnelles d'un compte, avec motif. Gestionnaires seulement.
+
+    L'historique reste, mais sans la personne (voir ``members.erasure``). Hors du périmètre : 404.
+    """
+
+    permission_classes = [IsAccountManager]
+
+    def post(self, request, pk):
+        member = generics.get_object_or_404(scoped_members(request.user), public_id=pk)
+        serializer = ErasureSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            erase_account(member, by=request.user, reason=serializer.validated_data['reason'])
+        except ErasureRefused as refusal:
+            return Response({'detail': refusal.detail, 'code': refusal.code}, status=status.HTTP_403_FORBIDDEN)
+        member = scoped_members(request.user).get(pk=member.pk)
+        return Response(MemberDetailSerializer(member, context={'request': request}).data)
+
+
+class MemberManagerView(APIView):
+    """Le développeur donne ou retire la marque « gestionnaire des adhésions » à un coordonnateur ou un fondateur."""
+
+    permission_classes = [IsDeveloperAccount]
+
+    def post(self, request, pk):
+        member = generics.get_object_or_404(scoped_members(request.user), public_id=pk)
+        serializer = ManagerSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            set_manager(member, serializer.validated_data['manager'], by=request.user)
+        except ManagerRefused as refusal:
+            return Response({'detail': refusal.detail, 'code': refusal.code}, status=status.HTTP_400_BAD_REQUEST)
         member = scoped_members(request.user).get(pk=member.pk)
         return Response(MemberDetailSerializer(member, context={'request': request}).data)
 

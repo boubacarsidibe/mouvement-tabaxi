@@ -183,14 +183,22 @@ class MonthlyTests(DashboardTestCase):
 
 
 class PanelsAndAccessTests(DashboardTestCase):
-    def test_demandes_recentes_et_actions_pour_les_fondateurs(self):
+    def test_demandes_recentes_pour_les_fondateurs_sans_le_journal(self):
         record(AuditEntry.Action.LIST_EXPORTED, actor=self.founder, subject='Base des membres', rows=3)
         data = self.get(self.founder)
         self.assertEqual(
             [item['last_name'] for item in data['recent_applications']], ['Ly', 'Sy', 'Niang']
         )  # les plus récentes d'abord
         self.assertEqual(set(data['recent_applications'][0]), {'id', 'reference', 'first_name', 'last_name', 'territory', 'created_at'})
-        self.assertEqual([a['action'] for a in data['recent_actions']], ['liste_exportee'])
+        self.assertIsNone(data['recent_actions'])
+
+    def test_dernieres_actions_pour_le_developpeur_sans_les_siennes(self):
+        developer = User.objects.create_user('dev@example.org', 'un-mot-de-passe-long', role='fondateur', is_developer=True)
+        record(AuditEntry.Action.LIST_EXPORTED, actor=self.founder, subject='Base des membres', rows=3)
+        record(AuditEntry.Action.LIST_EXPORTED, actor=developer, subject='Base des coordonnateurs', rows=2)
+        record(AuditEntry.Action.STATUS_CHANGED, actor=None, subject='Ibrahima Sow')
+        data = self.get(developer)
+        self.assertEqual([a['subject'] for a in data['recent_actions']], ['Base des membres'])
         self.assertEqual(data['recent_actions'][0]['actor']['name'], 'Ibrahima Sow')
 
     def test_pas_de_demandes_ni_de_journal_pour_un_coordonnateur(self):

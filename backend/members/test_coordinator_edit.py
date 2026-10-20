@@ -44,15 +44,24 @@ class CoordinatorEditTests(TestCase):
         self.client.force_login(actor)
         return self.client.patch(self.url(target), data, content_type=JSON)
 
-    def test_un_coordonnateur_modifie_un_autre_coordonnateur(self):
-        response = self.patch(
-            self.coord_dakar, self.coord_thies, first_name='Khadidja', phone='+221 77 000 00 01', address='2, avenue Pompidou'
-        )
+    def test_un_coordonnateur_modifie_le_nom_d_un_autre_coordonnateur(self):
+        response = self.patch(self.coord_dakar, self.coord_thies, first_name='Khadidja')
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()['first_name'], 'Khadidja')
         self.coord_thies.refresh_from_db()
-        self.coord_thies.member.refresh_from_db()
         self.assertEqual(self.coord_thies.first_name, 'Khadidja')
+
+    def test_un_coordonnateur_ne_modifie_pas_le_telephone_ni_l_adresse_qu_il_ne_peut_pas_lire(self):
+        response = self.patch(self.coord_dakar, self.coord_thies, phone='+221 77 000 00 01', address='2, avenue Pompidou')
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(set(response.json()), {'phone', 'address'})
+        self.coord_thies.member.refresh_from_db()
+        self.assertEqual(self.coord_thies.member.phone, '')
+
+    def test_un_fondateur_modifie_aussi_le_telephone_et_l_adresse(self):
+        response = self.patch(self.founder, self.coord_thies, phone='+221 77 000 00 01', address='2, avenue Pompidou')
+        self.assertEqual(response.status_code, 200, response.content)
+        self.coord_thies.member.refresh_from_db()
         self.assertEqual(self.coord_thies.member.phone, '+221 77 000 00 01')
         self.assertEqual(self.coord_thies.member.address, '2, avenue Pompidou')
 
@@ -97,7 +106,7 @@ class CoordinatorEditTests(TestCase):
 
     def test_les_valeurs_invalides_sont_refusees(self):
         self.assertEqual(self.patch(self.coord_dakar, self.coord_thies, first_name='  ').status_code, 400)
-        self.assertEqual(self.patch(self.coord_dakar, self.coord_thies, phone='abc').status_code, 400)
+        self.assertEqual(self.patch(self.founder, self.coord_thies, phone='abc').status_code, 400)
         self.assertEqual(self.patch(self.coord_dakar, self.coord_thies, territory=999999).status_code, 400)
 
     def test_un_territoire_inactif_est_refuse(self):

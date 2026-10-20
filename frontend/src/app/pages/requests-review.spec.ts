@@ -3,6 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { AuthService } from '../core/auth.service';
+import { TEST_FOUNDER, TEST_MANAGER } from '../core/testing';
 import { RequestDetail, RequestsList } from './requests-review';
 
 const APPLICATION = {
@@ -51,6 +53,8 @@ describe('Examen des demandes', () => {
       ],
     });
     http = TestBed.inject(HttpTestingController);
+    // Seuls les gestionnaires des adhésions décident des demandes.
+    TestBed.inject(AuthService).signedIn(TEST_MANAGER);
   });
 
   afterEach(() => {
@@ -167,6 +171,35 @@ describe('Examen des demandes', () => {
     await settle();
     expect(root.textContent).toContain('Un nouveau lien d’inscription a été envoyé');
     expect(root.textContent).toContain('Son lien est valable jusqu’au 01/01/2099');
+  });
+
+  it('un fondateur consulte la demande sans pouvoir la décider', async () => {
+    TestBed.inject(AuthService).signedIn(TEST_FOUNDER);
+    await open('/bureau/demandes/7');
+    http.expectOne('/api/applications/7/').flush(APPLICATION);
+    await settle();
+    expect(root.textContent).toContain('Je veux aider.');
+    expect(root.textContent).toContain('Seuls les gestionnaires des adhésions');
+    const labels = Array.from(root.querySelectorAll('button')).map((b) => b.textContent ?? '');
+    expect(labels.some((label) => label.includes('Accepter'))).toBe(false);
+    expect(labels.some((label) => label.includes('Refuser'))).toBe(false);
+  });
+
+  it('nomme l’auteur de la décision, sauf si c’est le développeur', async () => {
+    await open('/bureau/demandes/7');
+    http.expectOne('/api/applications/7/').flush(ACCEPTED);
+    await settle();
+    expect(root.textContent).toContain('par Boubacar Sidibe');
+  });
+
+  it('ne nomme personne pour une décision du développeur', async () => {
+    await open('/bureau/demandes/7');
+    http.expectOne('/api/applications/7/').flush({ ...ACCEPTED, decided_by: null });
+    await settle();
+    const decision = Array.from(root.querySelectorAll('dt')).find((dt) => dt.textContent?.includes('Décision'));
+    const text = decision?.nextElementSibling?.textContent ?? '';
+    expect(text).toContain('le ');
+    expect(text).not.toContain('par');
   });
 
   it('affiche le message du serveur si le nouveau lien ne part pas', async () => {

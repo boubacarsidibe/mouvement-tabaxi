@@ -62,6 +62,13 @@ class User(AbstractUser):
         blank=True,
         related_name='users',
     )
+    # Compte de la personne qui développe la plateforme : seule à voir le journal des actions,
+    # et ses propres actions n'y figurent pas. Ne se donne qu'en ligne de commande
+    # (``manage.py compte_developpeur``), jamais depuis la plateforme.
+    is_developer = models.BooleanField('développeur', default=False, db_default=False)
+    # Gestionnaire des adhésions : un coordonnateur ou un fondateur choisi par le développeur. Seuls les
+    # gestionnaires (et le développeur) décident des demandes, suspendent, radient et suppriment des comptes.
+    is_manager = models.BooleanField('gestionnaire des adhésions', default=False, db_default=False)
 
     USERNAME_FIELD = 'email'
     # createsuperuser demande aussi le prénom et le nom (carte de membre, en-têtes).
@@ -91,9 +98,32 @@ class User(AbstractUser):
         return self.role == self.Role.FONDATEUR
 
     @property
+    def can_manage_accounts(self):
+        """Seuls les gestionnaires (et le développeur) décident des adhésions, suspendent et effacent des comptes."""
+        return self.is_manager or self.is_developer
+
+    @property
+    def sees_all(self):
+        """Voit tous les territoires (programmes, localités, tableau de bord) : fondateurs et développeur."""
+        return self.is_founder or self.is_developer
+
+    @property
+    def sees_all_adhesions(self):
+        """Voit les demandes et les membres de tous les territoires : fondateurs, gestionnaires et développeur.
+
+        Un gestionnaire reste coordonnateur : pour les programmes et les localités, son périmètre est le sien.
+        """
+        return self.sees_all or self.is_manager
+
+    @property
     def is_bureau(self):
         """Le bureau exécutif réunit les coordonnateurs et les fondateurs."""
         return self.role in (self.Role.COORDONNATEUR, self.Role.FONDATEUR)
+
+
+def shown_author(user):
+    """L'auteur d'une action tel que la plateforme peut le montrer : personne pour le développeur."""
+    return None if user is None or user.is_developer else user
 
 
 class PasswordResetLink(models.Model):

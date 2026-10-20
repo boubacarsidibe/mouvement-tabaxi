@@ -11,7 +11,7 @@ from core.mail import EmailNotSent
 
 from . import invitations, lockout, password_reset
 from .models import User
-from .permissions import IsFounder
+from .permissions import IsFounder, IsFounderOrDeveloper
 from .serializers import (
     ForgotPasswordSerializer,
     InvitationDetailSerializer,
@@ -177,10 +177,10 @@ class PasswordChangeView(APIView):
 class InvitationCreateView(APIView):
     """Un fondateur invite une personne au bureau exécutif."""
 
-    permission_classes = [IsFounder]
+    permission_classes = [IsFounderOrDeveloper]
 
     def post(self, request):
-        serializer = InvitationSerializer(data=request.data)
+        serializer = InvitationSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         try:
             user = invitations.invite(invited_by=request.user, **serializer.validated_data)

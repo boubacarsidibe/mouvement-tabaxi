@@ -83,7 +83,7 @@ import { PublicHeader } from '../shared/public-header';
         </p>
         <nav>
           <a routerLink="/confidentialite">Confidentialité</a
-          ><a href="mailto:contact@tabaxi.org">contact&#64;tabaxi.org</a
+          ><a href="mailto:tabaxi.senegal@gmail.com">tabaxi.senegal&#64;gmail.com</a
           ><a routerLink="/connexion">Se connecter</a>
         </nav>
         <small>© 2026 Mouvement TABAXI</small>

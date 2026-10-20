@@ -111,7 +111,7 @@ class ResendLinkTests(ResendLinkTestCase):
     def test_renvoi_note_dans_le_journal(self):
         self.resend()
         entry = AuditEntry.objects.get(action=AuditEntry.Action.LINK_RESENT)
-        self.assertEqual(entry.actor, self.fondateur)
+        self.assertEqual(entry.actor, self.gestionnaire)
         self.assertEqual(entry.subject, 'Awa Ndiaye')
         self.assertEqual(entry.details['reference'], self.awa.reference)
 

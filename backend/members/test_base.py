@@ -139,6 +139,7 @@ class SearchAndCombinationTests(BaseTestCase):
         self.assertEqual(self.names(self.get(self.founder, search='LIMANE')), ['Élimane'])
 
     def test_statut_et_territoire(self):
+        User.objects.filter(pk=self.founder.pk).update(is_manager=True)
         self.client.force_login(self.founder)
         self.client.post(
             f'/api/members/{self.cheikh.member.public_id}/status/', {'status': 'suspendu', 'reason': 'Motif.'}, content_type='application/json'

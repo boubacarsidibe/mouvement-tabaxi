@@ -2,7 +2,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import RegexValidator
 from rest_framework import serializers
 
-from accounts.models import User
+from accounts.models import User, shown_author
 from accounts.serializers import check_new_password
 from territories.models import Territory
 from territories.scope import ancestor_ids
@@ -10,6 +10,9 @@ from territories.serializers import TerritorySummarySerializer
 
 from .models import Member, MemberStatusChange
 from .photos import prepare_photo
+from .erasure import can_erase
+from .managers import can_set_manager
+from .privacy import can_see_contact
 from .status import can_change_status, can_edit_coordinator
 
 PHONE_FORMAT = RegexValidator(
@@ -178,14 +181,27 @@ class MemberListSerializer(serializers.ModelSerializer):
     role_label = serializers.CharField(source='user.get_role_display', read_only=True)
     territory = TerritorySummarySerializer(source='user.territory', read_only=True)
     status_label = serializers.CharField(source='get_status_display', read_only=True)
+    is_manager = serializers.BooleanField(source='user.is_manager', read_only=True)
 
     class Meta:
         model = Member
         fields = (
             'id', 'number', 'first_name', 'last_name', 'email', 'role', 'role_label', 'territory',
-            'joined_on', 'status', 'status_label',
+            'joined_on', 'status', 'status_label', 'is_manager',
         )
         read_only_fields = fields
+
+    #: Champs de coordonnées, retirés quand le lecteur n'a pas à les voir.
+    CONTACT_FIELDS = ('email',)
+
+    def to_representation(self, member):
+        data = super().to_representation(member)
+        request = self.context.get('request')
+        if request is None or not can_see_contact(request.user, member):
+            for field in self.CONTACT_FIELDS:
+                if field in data:
+                    data[field] = None
+        return data
 
 
 class MemberStatusChangeSerializer(serializers.ModelSerializer):
@@ -202,7 +218,7 @@ class MemberStatusChangeSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_changed_by(self, change):
-        user = change.changed_by
+        user = shown_author(change.changed_by)
         return {'id': user.pk, 'first_name': user.first_name, 'last_name': user.last_name} if user else None
 
 
@@ -218,17 +234,29 @@ class MemberDetailSerializer(MemberListSerializer):
     photo_url = serializers.SerializerMethodField()
     status_history = serializers.SerializerMethodField()
     can_change_status = serializers.SerializerMethodField()
+    can_erase = serializers.SerializerMethodField()
+    can_set_manager = serializers.SerializerMethodField()
     can_edit = serializers.SerializerMethodField()
+    CONTACT_FIELDS = ('email', 'phone', 'address')
 
     class Meta(MemberListSerializer.Meta):
         fields = MemberListSerializer.Meta.fields + (
-            'phone', 'address', 'photo_url', 'status_history', 'can_change_status', 'can_edit'
+            'phone', 'address', 'photo_url', 'status_history', 'can_change_status', 'can_erase',
+            'can_set_manager', 'can_edit',
         )
         read_only_fields = fields
 
     def get_can_change_status(self, member):
         request = self.context.get('request')
         return request is not None and can_change_status(request.user, member)
+
+    def get_can_set_manager(self, member):
+        request = self.context.get('request')
+        return request is not None and can_set_manager(request.user, member)
+
+    def get_can_erase(self, member):
+        request = self.context.get('request')
+        return request is not None and can_erase(request.user, member)
 
     def get_can_edit(self, member):
         request = self.context.get('request')
@@ -324,3 +352,15 @@ class CoordinatorEditSerializer(serializers.ModelSerializer):
                 setattr(member.user, field, value)
             member.user.save(update_fields=list(user_data))
         return super().update(member, validated_data)
+
+
+class ErasureSerializer(serializers.Serializer):
+    """Suppression d'un compte : le motif est obligatoire et gardé au journal."""
+
+    reason = serializers.CharField(label='motif', max_length=500, trim_whitespace=True)
+
+
+class ManagerSerializer(serializers.Serializer):
+    """Donner ou retirer la marque « gestionnaire des adhésions » à un compte."""
+
+    manager = serializers.BooleanField(label='gestionnaire')

@@ -31,6 +31,9 @@ class AuditTestCase(TestCase):
         cls.founder = User.objects.create_user(
             'fondateur@example.org', PASSWORD, first_name='Ibrahima', last_name='Sow', role=User.Role.FONDATEUR
         )
+        cls.manager = User.objects.create_user(
+            'gestionnaire@example.org', PASSWORD, first_name='Ibrahima', last_name='Sow', role=User.Role.COORDONNATEUR, is_manager=True
+        )
         cls.other_founder = User.objects.create_user(
             'autre@example.org', PASSWORD, first_name='Aïssatou', last_name='Ba', role=User.Role.FONDATEUR
         )
@@ -42,6 +45,11 @@ class AuditTestCase(TestCase):
             'aminata@example.org', PASSWORD, first_name='Aminata', last_name='Ndiaye', territory=cls.pikine
         )
         cls.member = Member.objects.create(user=cls.member_user)
+        # Seul compte qui lit le journal ; un fondateur, marqué « développeur » en ligne de commande.
+        cls.developer = User.objects.create_user(
+            'dev@example.org', PASSWORD, first_name='Boubacar', last_name='Sidibe',
+            role=User.Role.FONDATEUR, is_developer=True,
+        )
 
     def setUp(self):
         cache.clear()
@@ -53,17 +61,17 @@ class RecordedActionsTests(AuditTestCase):
 
     def test_acceptation_d_une_demande(self):
         application = make_application(self.podor)
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         self.assertEqual(self.post(f'/api/applications/{application.public_id}/accept/').status_code, 200)
         entry = AuditEntry.objects.get()
         self.assertEqual(entry.action, 'demande_acceptee')
-        self.assertEqual((entry.actor, entry.actor_name), (self.founder, 'Ibrahima Sow'))
+        self.assertEqual((entry.actor, entry.actor_name), (self.manager, 'Ibrahima Sow'))
         self.assertEqual(entry.subject, 'Awa Ndiaye')
         self.assertEqual(entry.details, {'reference': application.reference, 'territory': 'Podor'})
 
     def test_refus_d_une_demande_avec_son_motif(self):
         application = make_application(self.podor)
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         response = self.post(f'/api/applications/{application.public_id}/reject/', {'reason': 'Dossier incomplet.'})
         self.assertEqual(response.status_code, 200)
         entry = AuditEntry.objects.get()
@@ -74,7 +82,7 @@ class RecordedActionsTests(AuditTestCase):
     @override_settings(MAILERS=FAILING_MAILER)
     def test_une_decision_annulee_n_est_pas_journalisee(self):
         application = make_application(self.podor)
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         with self.assertLogs('core.mail', level='ERROR'):
             self.assertEqual(self.post(f'/api/applications/{application.public_id}/accept/').status_code, 503)
             self.assertEqual(self.post(f'/api/applications/{application.public_id}/reject/', {'reason': 'Motif.'}).status_code, 503)
@@ -82,13 +90,13 @@ class RecordedActionsTests(AuditTestCase):
 
     def test_une_decision_refusee_n_est_pas_journalisee(self):
         application = make_application(self.podor)
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         self.post(f'/api/applications/{application.public_id}/accept/')
         self.assertEqual(self.post(f'/api/applications/{application.public_id}/accept/').status_code, 409)
         self.assertEqual(AuditEntry.objects.count(), 1)
 
     def test_changement_de_statut(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         response = self.post(f'/api/members/{self.member.public_id}/status/', {'status': 'suspendu', 'reason': 'Propos contraires.'})
         self.assertEqual(response.status_code, 200)
         entry = AuditEntry.objects.get()
@@ -103,7 +111,7 @@ class RecordedActionsTests(AuditTestCase):
         )
 
     def test_un_changement_refuse_n_est_pas_journalise(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         self.assertEqual(self.post(f'/api/members/{self.member.public_id}/status/', {'status': 'actif'}).status_code, 409)
         self.assertEqual(self.post(f'/api/members/{self.member.public_id}/status/', {'status': 'radie'}).status_code, 400)
         self.assertFalse(AuditEntry.objects.exists())
@@ -156,17 +164,19 @@ class ConsultationTests(AuditTestCase):
     def get(self, **params):
         return self.client.get(self.url, params)
 
-    def test_reserve_aux_fondateurs(self):
-        self.client.force_login(self.coordinator)
-        self.assertEqual(self.get().status_code, 403)
-        self.assertEqual(self.client.get('/api/audit/actors/').status_code, 403)
+    def test_reserve_au_developpeur(self):
+        for user in (self.founder, self.coordinator):
+            self.client.force_login(user)
+            self.assertEqual(self.get().status_code, 403)
+            self.assertEqual(self.client.get('/api/audit/actors/').status_code, 403)
+            self.assertEqual(self.client.get('/api/audit/export/').status_code, 403)
         self.client.force_login(self.member_user)
         self.assertEqual(self.get().status_code, 403)
         self.client.logout()
         self.assertEqual(self.get().status_code, 401)
 
     def test_du_plus_recent_au_plus_ancien_avec_le_detail(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.developer)
         data = self.get().json()
         self.assertEqual(data['count'], 5)
         self.assertEqual([row['action'] for row in data['results']], [e.action for e in reversed(self.entries)])
@@ -179,7 +189,7 @@ class ConsultationTests(AuditTestCase):
         self.assertEqual(first['actor'], {'id': self.founder.pk, 'name': 'Ibrahima Sow'})
 
     def test_phrases_du_detail(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.developer)
         by_action = {row['action']: row['detail'] for row in self.get().json()['results']}
         self.assertEqual(by_action['demande_acceptee'], 'TAB-2026-00001 · Podor')
         self.assertEqual(by_action['demande_refusee'], 'TAB-2026-00002 · Dakar · Motif : Dossier incomplet.')
@@ -187,19 +197,19 @@ class ConsultationTests(AuditTestCase):
         self.assertEqual(by_action['invitation_envoyee'], 'Coordonnateur · Dakar · khady@example.org')
 
     def test_filtre_par_action(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.developer)
         rows = self.get(action='demande_refusee').json()['results']
         self.assertEqual([row['subject'] for row in rows], ['Moussa Fall'])
         self.assertEqual(self.get(action='inconnue').status_code, 400)
 
     def test_filtre_par_auteur(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.developer)
         rows = self.get(actor=self.other_founder.pk).json()['results']
         self.assertEqual(sorted(row['subject'] for row in rows), ['Khady Ba', 'Moussa Fall'])
         self.assertEqual(self.get(actor='abc').status_code, 400)
 
     def test_recherche(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.developer)
         self.assertEqual([r['subject'] for r in self.get(search='khady').json()['results']], ['Khady Ba'])
         self.assertEqual(len(self.get(search='sow').json()['results']), 3)  # auteur
         self.assertEqual(self.get(search='sow khady').json()['count'], 0)
@@ -212,7 +222,7 @@ class ConsultationTests(AuditTestCase):
                 'UPDATE audit_auditentry SET created_at = %s WHERE id = %s',
                 [timezone.now() - timedelta(days=40), old.pk],
             )
-        self.client.force_login(self.founder)
+        self.client.force_login(self.developer)
         today = timezone.localdate().isoformat()
         self.assertEqual(self.get(date_from=today).json()['count'], 4)
         self.assertEqual(self.get(date_to=(timezone.localdate() - timedelta(days=30)).isoformat()).json()['count'], 1)
@@ -221,13 +231,13 @@ class ConsultationTests(AuditTestCase):
         self.assertEqual(self.get(date_from='2026-03-01', date_to='2026-01-01').status_code, 400)
 
     def test_pages(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.developer)
         data = self.get(page_size=2).json()
         self.assertEqual((data['count'], len(data['results'])), (5, 2))
         self.assertIsNotNone(data['next'])
 
     def test_auteurs_proposes_au_filtre(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.developer)
         names = [row['name'] for row in self.client.get('/api/audit/actors/').json()]
         self.assertEqual(names, ['Aïssatou Ba', 'Ibrahima Sow'])
 
@@ -255,7 +265,7 @@ class ImmutabilityTests(AuditTestCase):
         self.assertEqual(AuditEntry.objects.count(), 1)
 
     def test_aucune_route_n_ecrit_dans_le_journal(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.developer)
         for method in ('post', 'put', 'patch', 'delete'):
             response = getattr(self.client, method)('/api/audit/', {}, content_type=JSON)
             self.assertEqual(response.status_code, 405, method)
@@ -301,7 +311,7 @@ class EncryptionTests(AuditTestCase):
         self.assertEqual(AuditEntry.objects.get(pk=entry.pk).details, {'reason': self.SECRET})
 
     def test_le_motif_d_un_changement_de_statut_est_chiffre(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         self.client.post(f'/api/members/{self.member.public_id}/status/', {'status': 'suspendu', 'reason': self.SECRET}, content_type=JSON)
         change = self.member.status_changes.get()
         self.assertTrue(raw('members_memberstatuschange', 'reason', change.pk).startswith('gAAAAA'))
@@ -311,7 +321,7 @@ class EncryptionTests(AuditTestCase):
 
     def test_le_journal_lu_par_l_api_est_en_clair(self):
         record(AuditEntry.Action.APPLICATION_REJECTED, actor=self.founder, subject='Awa Ndiaye', reference='TAB-1', territory='Podor', reason=self.SECRET)
-        self.client.force_login(self.founder)
+        self.client.force_login(self.developer)
         detail = self.client.get('/api/audit/').json()['results'][0]['detail']
         self.assertIn(self.SECRET, detail)
 
@@ -323,8 +333,8 @@ class EncryptionTests(AuditTestCase):
 
         key_1, key_2 = Fernet.generate_key().decode(), Fernet.generate_key().decode()
         with override_settings(FIELD_ENCRYPTION_KEYS=[key_1]):
-            entry = record(AuditEntry.Action.STATUS_CHANGED, actor=self.founder, subject='Aminata Ndiaye', reason=self.SECRET)
-            self.client.force_login(self.founder)
+            entry = record(AuditEntry.Action.STATUS_CHANGED, actor=self.manager, subject='Aminata Ndiaye', reason=self.SECRET)
+            self.client.force_login(self.manager)
             self.client.post(f'/api/members/{self.member.public_id}/status/', {'status': 'radie', 'reason': self.SECRET}, content_type=JSON)
         with override_settings(FIELD_ENCRYPTION_KEYS=[key_2, key_1]):
             out = StringIO()
