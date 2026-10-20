@@ -111,25 +111,40 @@ import { MemberActivityPage, MemberPrograms } from './member-programs';
                   <a routerLink="/membre/profil"><ui-icon name="plus" />Modifier</a>
                 </div>
                 @if (profile(); as me) {
-                  @if (me.photo_url) {
-                    <img [src]="photoSrc()" [alt]="'Photo de ' + auth.displayName()" />
-                  }
-                  <h3>{{ auth.displayName() }}</h3>
-                  <dl>
-                    <dt>N° d’adhérent</dt>
-                    <dd>{{ me.number }}</dd>
-                    <dt>Localité</dt>
-                    <dd>{{ me.locality || me.territory?.name }}</dd>
-                    <dt>Courriel</dt>
-                    <dd>{{ me.email }}</dd>
-                    @if (me.phone) {
-                      <dt>Téléphone</dt>
-                      <dd>{{ me.phone }}</dd>
+                  <div class="profile-head">
+                    @if (me.photo_url) {
+                      <img [src]="photoSrc()" [alt]="'Photo de ' + auth.displayName()" />
+                    } @else {
+                      <span class="profile-avatar" aria-hidden="true">{{ initials() }}</span>
                     }
-                    <dt>Rôle</dt>
-                    <dd>{{ me.role_label }}</dd>
-                    <dt>Date d’adhésion</dt>
-                    <dd>{{ joinedOn() }}</dd>
+                    <div class="profile-id">
+                      <h3>{{ auth.displayName() }}</h3>
+                      <span class="chip">{{ me.role_label }}</span>
+                    </div>
+                  </div>
+                  <dl class="profile-fields">
+                    <div class="profile-field">
+                      <dt>N° d’adhérent</dt>
+                      <dd>{{ me.number }}</dd>
+                    </div>
+                    <div class="profile-field">
+                      <dt>Date d’adhésion</dt>
+                      <dd>{{ joinedOn() }}</dd>
+                    </div>
+                    <div class="profile-field wide">
+                      <dt>Localité</dt>
+                      <dd>{{ me.locality || me.territory?.name }}</dd>
+                    </div>
+                    <div class="profile-field wide">
+                      <dt>Courriel</dt>
+                      <dd>{{ me.email }}</dd>
+                    </div>
+                    @if (me.phone) {
+                      <div class="profile-field wide">
+                        <dt>Téléphone</dt>
+                        <dd>{{ me.phone }}</dd>
+                      </div>
+                    }
                   </dl>
                 } @else {
                   <p class="info-note" [class.inline-error]="profileError()" [attr.role]="profileError() ? 'alert' : null">
@@ -460,6 +475,16 @@ export class MemberPage {
     const me = this.profile();
     return me ? cardData({ ...me, photo_url: me.photo_url && this.photoUrl(me) }) : null;
   });
+  /** Initiales affichées à la place de la photo. */
+  protected readonly initials = computed(() =>
+    this.auth
+      .displayName()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((word) => word.charAt(0).toUpperCase())
+      .join(''),
+  );
   protected readonly joinedOn = computed(() => {
     const me = this.profile();
     return me ? formatDate(me.joined_on) : '';

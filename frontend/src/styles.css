@@ -5358,3 +5358,80 @@ textarea[aria-invalid='true'] {
     grid-template-columns: 1fr;
   }
 }
+
+/* Mon profil : photo ou initiales, nom qui passe à la ligne, informations en deux colonnes */
+.profile-panel .profile-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 14px 0 12px;
+}
+.profile-panel .profile-head img,
+.profile-avatar {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  background: var(--green-800);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+}
+.profile-panel .profile-head h3 {
+  min-width: 0;
+  font-size: 18px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.profile-panel .profile-id {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+/* Informations en cartes : étiquette en petit, valeur en gras, deux par ligne quand la place le permet */
+.profile-panel dl.profile-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.profile-field {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f8faf8;
+}
+.profile-field.wide {
+  grid-column: 1 / -1;
+}
+.profile-panel .profile-field dt {
+  margin: 0 0 2px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.profile-panel .profile-field dd {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+@media (max-width: 340px) {
+  .profile-panel dl.profile-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
