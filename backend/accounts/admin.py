@@ -17,7 +17,7 @@ class TabaxiUserAdmin(UserAdmin):
     fieldsets = (
         (None, {'fields': ('email', 'password')}),
         ('Identité', {'fields': ('first_name', 'last_name')}),
-        ('Rôle et droits', {'fields': ('role', 'territory', 'is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions')}),
+        ('Rôle et droits', {'fields': ('role', 'territory', 'is_active', 'is_developer', 'is_staff', 'is_superuser', 'groups', 'user_permissions')}),
         ('Dates', {'fields': ('last_login', 'date_joined')}),
     )
     def save_model(self, request, obj, form, change):

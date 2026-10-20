@@ -15,7 +15,10 @@ class ReviewTestCase(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.fondateur = User.objects.create_user(
-            'fondateur@example.org', PASSWORD, role=User.Role.FONDATEUR, first_name='Moussa', last_name='Diop'
+            'fondateur@example.org', PASSWORD, role=User.Role.FONDATEUR, first_name='Aïssatou', last_name='Kane'
+        )
+        cls.gestionnaire = User.objects.create_user(
+            'gestionnaire@example.org', PASSWORD, role=User.Role.GESTIONNAIRE, first_name='Moussa', last_name='Diop'
         )
         cls.coordonnateur = User.objects.create_user('coord@example.org', PASSWORD, role=User.Role.COORDONNATEUR)
         cls.membre = User.objects.create_user('membre@example.org', PASSWORD)
@@ -29,7 +32,7 @@ class ReviewTestCase(TestCase):
         )
 
     def setUp(self):
-        self.client.force_login(self.fondateur)
+        self.client.force_login(self.gestionnaire)
 
 
 class AccessTests(ReviewTestCase):
@@ -40,13 +43,35 @@ class AccessTests(ReviewTestCase):
             ('post', f'/api/applications/{self.awa.public_id}/reject/'),
         ]
 
-    def test_coordonnateur_non_fondateur_refuse(self):
-        self.client.force_login(self.coordonnateur)
-        for method, url in self.urls():
-            response = getattr(self.client, method)(url, {'reason': 'Motif'}, content_type='application/json')
-            self.assertEqual(response.status_code, 403, url)
-            self.assertEqual(response.json()['detail'], 'Seuls les membres fondateurs ont accès à cette fonction.')
+    def test_seuls_les_gestionnaires_decident(self):
+        for user in (self.fondateur, self.coordonnateur):
+            self.client.force_login(user)
+            for url in (
+                f'/api/applications/{self.awa.public_id}/reject/',
+                f'/api/applications/{self.awa.public_id}/accept/',
+                f'/api/applications/{self.awa.public_id}/resend-link/',
+            ):
+                response = self.client.post(url, {'reason': 'Motif'}, content_type='application/json')
+                self.assertEqual(response.status_code, 403, (user.email, url))
+                self.assertEqual(
+                    response.json()['detail'], 'Seuls les gestionnaires des adhésions ont accès à cette fonction.'
+                )
         self.assertEqual(Application.objects.get(pk=self.awa.pk).status, Application.Status.A_EXAMINER)
+
+    def test_le_bureau_consulte_les_demandes_sans_pouvoir_decider(self):
+        self.client.force_login(self.fondateur)
+        self.assertEqual(self.client.get('/api/applications/').status_code, 200)
+        self.assertEqual(self.client.get(f'/api/applications/{self.awa.public_id}/').status_code, 200)
+
+    def test_un_coordonnateur_ne_voit_que_les_demandes_de_sa_zone(self):
+        zone = Territory.objects.get(name='Dakar', kind=Territory.Kind.COMMUNE)
+        coordinator = User.objects.create_user(
+            'dakar@example.org', PASSWORD, role=User.Role.COORDONNATEUR, territory=zone
+        )
+        self.client.force_login(coordinator)
+        references = {item['reference'] for item in self.client.get('/api/applications/').json()['results']}
+        self.assertEqual(references, {self.khady.reference, self.ibrahima.reference})
+        self.assertEqual(self.client.get(f'/api/applications/{self.awa.public_id}/').status_code, 404)
 
     def test_membre_simple_refuse(self):
         self.client.force_login(self.membre)
@@ -60,7 +85,7 @@ class AccessTests(ReviewTestCase):
 
     def test_jeton_csrf_exige_pour_decider(self):
         client = Client(enforce_csrf_checks=True)
-        client.force_login(self.fondateur)
+        client.force_login(self.gestionnaire)
         response = client.post(f'/api/applications/{self.awa.public_id}/reject/', {'reason': 'Motif'}, content_type='application/json')
         self.assertEqual(response.status_code, 403)
 
@@ -149,10 +174,10 @@ class RejectTests(ReviewTestCase):
     def test_auteur_et_date_de_la_decision_enregistres(self):
         self.reject(reason='Motif')
         self.awa.refresh_from_db()
-        self.assertEqual(self.awa.decided_by, self.fondateur)
+        self.assertEqual(self.awa.decided_by, self.gestionnaire)
         self.assertIsNotNone(self.awa.decided_at)
         data = self.client.get(f'/api/applications/{self.awa.public_id}/').json()
-        self.assertEqual(data['decided_by']['email'], 'fondateur@example.org')
+        self.assertEqual(data['decided_by']['email'], 'gestionnaire@example.org')
         self.assertIsNotNone(data['decided_at'])
 
     def test_courriel_de_refus_avec_le_motif(self):

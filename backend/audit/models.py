@@ -1,8 +1,15 @@
 from django.conf import settings
 from django.db import models
 
-from core.append_only import AppendOnlyModel
+from core.append_only import AppendOnlyModel, AppendOnlyQuerySet
 from core.fields import EncryptedJSONField
+
+
+class AuditEntryQuerySet(AppendOnlyQuerySet):
+    def shown(self):
+        """Lignes que le journal affiche : sans les actions du développeur, ni sur la plateforme
+        ni en ligne de commande (« Système », ``manage.py statut_compte``)."""
+        return self.exclude(actor__isnull=True).exclude(actor__is_developer=True)
 
 
 class AuditEntry(AppendOnlyModel):
@@ -20,6 +27,7 @@ class AuditEntry(AppendOnlyModel):
         STATUS_CHANGED = 'statut_modifie', 'Statut modifié'
         INVITATION_SENT = 'invitation_envoyee', 'Invitation envoyée'
         LIST_EXPORTED = 'liste_exportee', 'Liste exportée'
+        ACCOUNT_ERASED = 'compte_efface', 'Compte supprimé'
 
     # Rubrique affichée à côté de chaque action.
     CATEGORIES = {
@@ -29,7 +37,10 @@ class AuditEntry(AppendOnlyModel):
         Action.STATUS_CHANGED: ('membres', 'Membres'),
         Action.INVITATION_SENT: ('acces', 'Accès'),
         Action.LIST_EXPORTED: ('export', 'Export'),
+        Action.ACCOUNT_ERASED: ('membres', 'Membres'),
     }
+
+    objects = AuditEntryQuerySet.as_manager()
 
     action = models.CharField('action', max_length=30, choices=Action.choices, db_index=True)
     actor = models.ForeignKey(

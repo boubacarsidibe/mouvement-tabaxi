@@ -43,7 +43,7 @@ export interface AuditFilters {
   page?: number;
 }
 
-/** Journal des actions, en lecture seule, réservé aux fondateurs. */
+/** Journal des actions, en lecture seule, réservé au développeur. */
 @Injectable({ providedIn: 'root' })
 export class AuditService {
   private readonly http = inject(HttpClient);

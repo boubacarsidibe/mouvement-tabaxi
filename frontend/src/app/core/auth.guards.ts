@@ -37,6 +37,12 @@ export const founderGuard = guard(
   (user) => (user.is_bureau ? '/bureau' : '/membre'),
 );
 
+/** Journal des actions : le développeur seul, pas même les fondateurs. */
+export const developerGuard = guard(
+  (user) => user.is_developer,
+  (user) => (user.is_bureau ? '/bureau' : '/membre'),
+);
+
 /** Page de connexion : une personne déjà connectée va directement dans son espace. */
 export const guestGuard: CanActivateFn = async () => {
   // inject() doit être appelé avant le premier await.

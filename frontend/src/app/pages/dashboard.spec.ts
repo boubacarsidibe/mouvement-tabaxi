@@ -121,7 +121,7 @@ describe('Tableau de bord', () => {
     expect(label).toContain('de nov. 2025 à oct. 2026');
   });
 
-  it('propose les demandes à examiner et les dernières actions aux fondateurs', async () => {
+  it('propose les demandes à examiner et, au développeur, les dernières actions', async () => {
     await open();
     expect(root.textContent).toContain('Omar Niang');
     expect(root.textContent).toContain('Statut modifié : Aminata Ndiaye');

@@ -53,6 +53,12 @@ class ExportTestCase(TestCase):
         cls.bineta, _ = person('bineta@example.org', 'Bineta', 'Fall', 'membre', cls.rufisque, date(2026, 2, 20))
         cls.cheikh, _ = person('cheikh@example.org', 'Cheikh', 'Sarr', 'membre', cls.pikine, date(2026, 3, 31))
         cls.dame, _ = person('dame@example.org', 'Dame', 'Thiam', 'membre', cls.mbour, date(2026, 2, 25))
+        # Seul rôle qui change un statut ; sans dossier de membre, pour ne pas changer les listes.
+        cls.manager = User.objects.create_user(
+            'gestionnaire@example.org', PASSWORD, first_name='Ibrahima', last_name='Sow', role='gestionnaire'
+        )
+        # Seul compte qui lit le journal ; sans dossier de membre, pour ne pas changer les listes.
+        cls.developer = User.objects.create_user('dev@example.org', PASSWORD, role='fondateur', is_developer=True)
 
     def setUp(self):
         cache.clear()
@@ -136,7 +142,7 @@ class MemberExportTests(ExportTestCase):
         self.assertIn('Tous les territoires', {row[5] for row in rows})
 
     def test_les_suspendus_figurent_avec_leur_statut(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         self.client.post(f'/api/members/{self.awa_member.public_id}/status/', {'status': 'suspendu', 'reason': 'Motif.'}, content_type=JSON)
         _, rows = table(self.client.get(self.url, {'status': 'suspendu'}))
         self.assertEqual([(row[2], row[7]) for row in rows], [('Awa', 'Suspendu')])
@@ -196,10 +202,10 @@ class ExportJournalTests(ExportTestCase):
             self.client.get('/api/members/export/')
         self.assertEqual(AuditEntry.objects.filter(action='liste_exportee').count(), 3)
 
-    def test_le_journal_montre_l_export_aux_fondateurs(self):
+    def test_le_journal_montre_l_export_au_developpeur(self):
         self.client.force_login(self.coordinator)
         self.client.get('/api/members/export/', {'territory': self.pikine.pk})
-        self.client.force_login(self.founder)
+        self.client.force_login(self.developer)
         row = self.client.get('/api/audit/').json()['results'][0]
         self.assertEqual((row['action'], row['subject']), ('liste_exportee', 'Base des membres'))
         self.assertEqual(row['detail'], '2 lignes · Fonction : Membre simple, Localité : Pikine')
@@ -254,7 +260,7 @@ class ApplicationExportTests(ExportTestCase):
         self.assertEqual(entry.details['filters'], {'Statut': 'Rejetée'})
 
     def test_reserve_aux_fondateurs(self):
-        self.client.force_login(self.coordinator)
+        self.client.force_login(self.awa)
         self.assertEqual(self.client.get(self.url).status_code, 403)
         self.client.logout()
         self.assertEqual(self.client.get(self.url).status_code, 401)
@@ -270,21 +276,24 @@ class JournalExportTests(ExportTestCase):
     url = '/api/audit/export/'
 
     def test_le_journal_s_exporte_avec_ses_filtres_et_l_export_est_note(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         self.client.post(f'/api/members/{self.awa_member.public_id}/status/', {'status': 'suspendu', 'reason': 'Motif.'}, content_type=JSON)
         self.client.get('/api/members/export/')
+        self.client.force_login(self.developer)
         response = self.client.get(self.url, {'action': 'statut_modifie'})
         self.assertEqual(response.status_code, 200)
         headers, rows = table(response)
         self.assertEqual(headers, ['Date', 'Action', 'Concerne', 'Détail', 'Auteur'])
         self.assertEqual([(row[1], row[2], row[4]) for row in rows], [('Statut modifié', 'Awa Ndiaye', 'Ibrahima Sow')])
         self.assertIn('Motif : Motif.', rows[0][3])
-        # L'export du journal est lui aussi noté, mais il n'est pas dans le fichier qu'il vient de produire.
+        # L'export du journal est lui aussi noté (sous le nom du développeur, donc jamais affiché).
         entry = AuditEntry.objects.filter(subject='Journal des actions').get()
+        self.assertEqual(entry.actor, self.developer)
         self.assertEqual(entry.details['filters'], {'Action': 'Statut modifié'})
         self.assertEqual(entry.details['rows'], 1)
 
-    def test_reserve_aux_fondateurs(self):
-        self.client.force_login(self.coordinator)
-        self.assertEqual(self.client.get(self.url).status_code, 403)
+    def test_reserve_au_developpeur(self):
+        for user in (self.founder, self.coordinator):
+            self.client.force_login(user)
+            self.assertEqual(self.client.get(self.url).status_code, 403)
         self.assertFalse(AuditEntry.objects.exists())

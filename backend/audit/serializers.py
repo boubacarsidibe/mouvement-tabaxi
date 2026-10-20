@@ -21,6 +21,11 @@ def describe(entry):
         return text
     if entry.action == action.INVITATION_SENT:
         return ' · '.join(part for part in (d.get('role_label'), d.get('territory') or 'Tous les territoires', d.get('email')) if part)
+    if entry.action == action.ACCOUNT_ERASED:
+        text = ' · '.join(part for part in (d.get('number'), d.get('role_label')) if part)
+        if d.get('reason'):
+            text += f" · Motif : {d['reason']}"
+        return text
     if entry.action == action.LIST_EXPORTED:
         rows = d.get('rows', 0)
         text = f"{rows} ligne{'s' if rows > 1 else ''}"

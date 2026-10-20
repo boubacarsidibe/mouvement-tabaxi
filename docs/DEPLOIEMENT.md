@@ -43,7 +43,19 @@ python manage.py statut_compte prenom.nom@exemple.com suspendu --motif "Demande 
 python manage.py statut_compte prenom.nom@exemple.com actif      # pour rendre l'accès
 ```
 
-Statuts : `actif`, `suspendu`, `radie` (motif obligatoire pour les deux derniers). Le compte suspendu ou radié ne peut plus se connecter, ses sessions sont fermées, et le changement figure dans l'historique de sa fiche (« par le développeur ») et au journal des actions (« Système »).
+Statuts : `actif`, `suspendu`, `radie` (motif obligatoire pour les deux derniers). Le compte suspendu ou radié ne peut plus se connecter, ses sessions sont fermées, et le changement figure dans l'historique de sa fiche, sans nom d'auteur ; il n'apparaît pas au journal des actions (voir ci-dessous).
+
+### Compte développeur et journal des actions
+
+Le journal des actions (`/bureau/journal`) n'est visible que par le compte développeur : ni les fondateurs ni les coordonnateurs ne le voient (menu absent, API en 403). Les actions du développeur n'apparaissent nulle part : ni dans le journal (ni ses actions sur la plateforme, ni celles faites en ligne de commande, notées « Système »), ni dans la liste des auteurs du filtre, ni dans l'export, ni sous son nom dans l'historique d'un statut ou la décision sur une demande. Elles restent enregistrées en base, puisque le journal ne s'efface pas.
+
+La marque « développeur » ne se donne pas depuis la plateforme. Après avoir créé son compte (`createsuperuser`, ou invitation comme fondateur), le développeur lance, avec les variables de la production :
+
+```bash
+cd backend
+python manage.py compte_developpeur prenom.nom@exemple.com             # donne la marque
+python manage.py compte_developpeur prenom.nom@exemple.com --retirer   # la retire
+```
 
 L'administration Django (`/admin/`) est fermée en ligne. Pour une intervention ponctuelle, ajouter `DJANGO_ADMIN_ENABLED=1`, redéployer, puis retirer la variable et redéployer.
 
@@ -106,7 +118,7 @@ Le contrôle de santé de Railway appelle `/api/health/` en http, directement su
    - Networking → **Generate Domain** : une adresse `….up.railway.app`.
 3. New → Database → **PostgreSQL**, dans le même projet.
 4. Variables du service Django (tableau ci-dessous), puis Deploy.
-5. Premier compte fondateur, si la base est neuve : `railway ssh` sur le service, puis `python manage.py createsuperuser`.
+5. Premier compte fondateur, si la base est neuve : `railway ssh` sur le service, puis `python manage.py createsuperuser`. Pour le compte du développeur, ensuite `python manage.py compte_developpeur <courriel>` (voir « Compte développeur et journal des actions »).
 
 ### Variables
 

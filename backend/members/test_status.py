@@ -39,6 +39,7 @@ class StatusTestCase(TestCase):
             return user, Member.objects.create(user=user, joined_on=joined, address='1, rue du Marché')
 
         cls.founder, cls.founder_member = person('fondateur@example.org', 'Ibrahima', 'Sow', User.Role.FONDATEUR, None)
+        cls.manager, cls.manager_member = person('gestionnaire@example.org', 'Awa', 'Kane', User.Role.GESTIONNAIRE, None)
         cls.coordinator, cls.coordinator_member = person('coord@example.org', 'Mamadou', 'Diop', User.Role.COORDONNATEUR, cls.dakar_region)
         cls.other_coordinator, _ = person('thies@example.org', 'Khady', 'Ba', User.Role.COORDONNATEUR, cls.mbour)
         cls.aminata, cls.aminata_member = person(
@@ -64,7 +65,7 @@ class StatusTestCase(TestCase):
 class ChangeStatusTests(StatusTestCase):
     def setUp(self):
         super().setUp()
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
 
     def test_un_nouveau_membre_est_actif(self):
         self.assertEqual(self.aminata_member.status, Member.Status.ACTIF)
@@ -80,7 +81,7 @@ class ChangeStatusTests(StatusTestCase):
         change = MemberStatusChange.objects.get()
         self.assertEqual(
             (change.member, change.from_status, change.to_status, change.reason, change.changed_by),
-            (self.aminata_member, 'actif', 'suspendu', 'Propos contraires au règlement.', self.founder),
+            (self.aminata_member, 'actif', 'suspendu', 'Propos contraires au règlement.', self.manager),
         )
 
     def test_radiation_puis_reactivation(self):
@@ -121,11 +122,11 @@ class ChangeStatusTests(StatusTestCase):
         self.assertFalse(MemberStatusChange.objects.exists())
 
     def test_un_fondateur_ne_change_pas_son_propre_statut(self):
-        response = self.set_status(self.founder_member, 'suspendu', 'Essai')
+        response = self.set_status(self.manager_member, 'suspendu', 'Essai')
         self.assertEqual(response.status_code, 409)
         self.assertEqual(response.json()['code'], 'own_status')
-        self.founder.refresh_from_db()
-        self.assertTrue(self.founder.is_active)
+        self.manager.refresh_from_db()
+        self.assertTrue(self.manager.is_active)
 
     def test_un_coordonnateur_peut_etre_suspendu(self):
         self.assertEqual(self.set_status(self.coordinator_member, 'suspendu', 'Absence prolongée.').status_code, 200)
@@ -136,52 +137,39 @@ class ChangeStatusTests(StatusTestCase):
         self.assertEqual(self.client.post('/api/members/9999/status/', {'status': 'actif'}, content_type=JSON).status_code, 404)
 
 
-class CoordinatorStatusTests(StatusTestCase):
-    """Un coordonnateur gère les membres simples de sa zone, et seulement eux."""
+class NonManagerStatusTests(StatusTestCase):
+    """Coordonnateurs et fondateurs consultent les fiches ; seuls les gestionnaires changent un statut."""
 
-    def setUp(self):
-        super().setUp()
+    def test_un_coordonnateur_ne_change_aucun_statut(self):
         self.client.force_login(self.coordinator)
-
-    def test_suspend_puis_reactive_un_membre_simple_de_sa_zone(self):
         response = self.set_status(self.aminata_member, 'suspendu', 'Absences répétées.')
-        self.assertEqual(response.status_code, 200, response.content)
-        self.aminata.refresh_from_db()
-        self.assertFalse(self.aminata.is_active)
-        change = MemberStatusChange.objects.get()
-        self.assertEqual((change.changed_by, change.reason), (self.coordinator, 'Absences répétées.'))
-        self.assertEqual(self.set_status(self.aminata_member, 'actif').status_code, 200)
+        self.assertEqual(response.status_code, 403, response.content)
+        self.assertIn('gestionnaires', response.json()['detail'])
         self.aminata.refresh_from_db()
         self.assertTrue(self.aminata.is_active)
-
-    def test_voit_l_historique_et_le_droit_d_agir_sur_la_fiche(self):
-        self.set_status(self.aminata_member, 'suspendu', 'Motif.')
-        data = self.client.get(f'/api/members/{self.aminata_member.public_id}/').json()
-        self.assertTrue(data['can_change_status'])
-        self.assertEqual(len(data['status_history']), 1)
-
-    def test_hors_de_sa_zone_404(self):
-        self.assertEqual(self.set_status(self.moussa_member, 'suspendu', 'x').status_code, 404)
         self.assertFalse(MemberStatusChange.objects.exists())
 
-    def test_ne_touche_pas_aux_membres_du_bureau(self):
-        pikine_coordinator = User.objects.create_user(
-            'pikine@example.org', PASSWORD, role=User.Role.COORDONNATEUR, territory=self.pikine
-        )
-        member = Member.objects.create(user=pikine_coordinator, joined_on=date(2026, 4, 1))
-        response = self.set_status(member, 'suspendu', 'x')
-        self.assertEqual(response.status_code, 403)
-        self.assertIn('membres simples', response.json()['detail'])
-        data = self.client.get(f'/api/members/{member.public_id}/').json()
-        self.assertFalse(data['can_change_status'])
-        self.assertIsNone(data['status_history'])
-        pikine_coordinator.refresh_from_db()
-        self.assertTrue(pikine_coordinator.is_active)
+    def test_un_fondateur_ne_change_aucun_statut(self):
+        self.client.force_login(self.founder)
+        for member in (self.aminata_member, self.coordinator_member):
+            self.assertEqual(self.set_status(member, 'radie', 'Motif.').status_code, 403)
+        self.assertFalse(MemberStatusChange.objects.exists())
 
-    def test_ne_change_pas_son_propre_statut(self):
-        self.assertEqual(self.set_status(self.coordinator_member, 'suspendu', 'x').status_code, 409)
-        data = self.client.get(f'/api/members/{self.coordinator_member.public_id}/').json()
-        self.assertFalse(data['can_change_status'])
+    def test_la_fiche_ne_propose_pas_d_agir(self):
+        for user in (self.coordinator, self.founder):
+            self.client.force_login(user)
+            data = self.client.get(f'/api/members/{self.aminata_member.public_id}/').json()
+            self.assertFalse(data['can_change_status'], user.email)
+
+    def test_le_gestionnaire_voit_le_droit_d_agir(self):
+        self.client.force_login(self.manager)
+        data = self.client.get(f'/api/members/{self.aminata_member.public_id}/').json()
+        self.assertTrue(data['can_change_status'])
+
+    def test_hors_de_sa_zone_404(self):
+        self.client.force_login(self.coordinator)
+        self.assertEqual(self.set_status(self.moussa_member, 'suspendu', 'x').status_code, 404)
+        self.assertFalse(MemberStatusChange.objects.exists())
 
 
 class FounderProtectionTests(StatusTestCase):
@@ -195,7 +183,7 @@ class FounderProtectionTests(StatusTestCase):
         self.other_founder_member = Member.objects.create(user=self.other_founder, joined_on=date(2026, 3, 12))
 
     def test_un_fondateur_ne_revoque_pas_un_autre_fondateur(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         for status in ('suspendu', 'radie'):
             response = self.set_status(self.other_founder_member, status, 'Désaccord.')
             self.assertEqual(response.status_code, 403)
@@ -208,7 +196,7 @@ class FounderProtectionTests(StatusTestCase):
         self.assertFalse(MemberStatusChange.objects.exists())
 
     def test_un_fondateur_gere_toujours_coordonnateurs_et_membres(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         for member in (self.coordinator_member, self.aminata_member):
             self.assertTrue(self.client.get(f'/api/members/{member.public_id}/').json()['can_change_status'])
 
@@ -243,7 +231,7 @@ class PublicIdTests(StatusTestCase):
     """Les adresses d'une fiche utilisent un identifiant aléatoire, pas un numéro qui se suit."""
 
     def test_seul_l_identifiant_public_ouvre_la_fiche(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         rows = self.client.get('/api/members/').json()['results']
         self.assertTrue(rows)
         for row in rows:
@@ -279,7 +267,7 @@ class LoginAfterStatusChangeTests(StatusTestCase):
     def test_un_membre_suspendu_ne_peut_plus_se_connecter(self):
         self.assertEqual(self.login('aminata@example.org').status_code, 200)
         self.client.logout()
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         self.set_status(self.aminata_member, 'suspendu', 'Motif.')
         self.client.logout()
 
@@ -290,7 +278,7 @@ class LoginAfterStatusChangeTests(StatusTestCase):
         self.assertEqual(self.client.get('/api/auth/me/').status_code, 401)
 
     def test_un_membre_radie_ne_peut_plus_se_connecter(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         self.set_status(self.aminata_member, 'radie', 'Motif.')
         self.client.logout()
         response = self.login('aminata@example.org')
@@ -298,7 +286,7 @@ class LoginAfterStatusChangeTests(StatusTestCase):
         self.assertIn('radié', response.json()['detail'])
 
     def test_un_mauvais_mot_de_passe_ne_revele_pas_le_statut(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         self.set_status(self.aminata_member, 'suspendu', 'Motif.')
         self.client.logout()
         response = self.login('aminata@example.org', 'mauvais-mot-de-passe')
@@ -310,7 +298,7 @@ class LoginAfterStatusChangeTests(StatusTestCase):
         member_client.force_login(self.aminata)
         self.assertEqual(member_client.get('/api/auth/me/').status_code, 200)
 
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         self.set_status(self.aminata_member, 'suspendu', 'Motif.')
         self.assertEqual(member_client.get('/api/auth/me/').status_code, 401)
 
@@ -323,13 +311,13 @@ class LoginAfterStatusChangeTests(StatusTestCase):
         other = self.client_class()
         other.force_login(self.moussa)
         before = Session.objects.count()
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         self.set_status(self.aminata_member, 'suspendu', 'Motif.')
         self.assertEqual(other.get('/api/auth/me/').status_code, 200)
         self.assertGreaterEqual(Session.objects.count(), before)
 
     def test_reactive_le_membre_se_reconnecte(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         self.set_status(self.aminata_member, 'radie', 'Motif.')
         self.set_status(self.aminata_member, 'actif')
         self.client.logout()
@@ -338,7 +326,7 @@ class LoginAfterStatusChangeTests(StatusTestCase):
     def test_pas_de_lien_de_mot_de_passe_pour_un_compte_suspendu(self):
         from django.core import mail
 
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         self.set_status(self.aminata_member, 'suspendu', 'Motif.')
         self.client.logout()
         self.client.post('/api/auth/password/forgot/', {'email': 'aminata@example.org'}, content_type=JSON)
@@ -348,7 +336,7 @@ class LoginAfterStatusChangeTests(StatusTestCase):
 class HistoryTests(StatusTestCase):
     def setUp(self):
         super().setUp()
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
 
     def test_l_historique_garde_tous_les_changements(self):
         self.set_status(self.aminata_member, 'suspendu', 'Premier motif.')
@@ -363,7 +351,7 @@ class HistoryTests(StatusTestCase):
                 ('actif', 'suspendu', 'Premier motif.'),
             ],
         )
-        self.assertEqual(history[0]['changed_by'], {'id': self.founder.pk, 'first_name': 'Ibrahima', 'last_name': 'Sow'})
+        self.assertEqual(history[0]['changed_by'], {'id': self.manager.pk, 'first_name': 'Awa', 'last_name': 'Kane'})
         self.assertIn('changed_at', history[0])
 
     def test_rien_n_est_efface(self):
@@ -372,22 +360,16 @@ class HistoryTests(StatusTestCase):
         member = Member.objects.get(pk=self.aminata_member.pk)
         self.assertEqual((member.number, member.address, member.user.email), (number, '1, rue du Marché', 'aminata@example.org'))
 
-    def test_l_historique_reste_reserve_a_qui_gere_le_compte(self):
-        # Un coordonnateur voit l'historique des membres simples de sa zone (il peut agir sur eux),
-        # pas celui des autres membres du bureau.
-        self.set_status(self.aminata_member, 'suspendu', 'Motif connu du coordonnateur.')
-        colleague = User.objects.create_user(
-            'pikine@example.org', PASSWORD, role=User.Role.COORDONNATEUR, territory=self.pikine
-        )
-        colleague_member = Member.objects.create(user=colleague, joined_on=date(2026, 4, 1))
-        self.set_status(colleague_member, 'suspendu', 'Motif confidentiel.')
+    def test_l_historique_reste_reserve_aux_gestionnaires_et_aux_fondateurs(self):
+        self.set_status(self.aminata_member, 'suspendu', 'Motif connu du gestionnaire.')
         self.client.force_login(self.coordinator)
         data = self.client.get(f'/api/members/{self.aminata_member.public_id}/').json()
-        self.assertEqual(data['status_history'][0]['reason'], 'Motif connu du coordonnateur.')
-        data = self.client.get(f'/api/members/{colleague_member.public_id}/').json()
         self.assertEqual(data['status'], 'suspendu')
         self.assertIsNone(data['status_history'])
-        self.assertNotIn('Motif confidentiel.', str(data))
+        self.assertNotIn('Motif connu du gestionnaire.', str(data))
+        self.client.force_login(self.manager)
+        data = self.client.get(f'/api/members/{self.aminata_member.public_id}/').json()
+        self.assertEqual(data['status_history'][0]['reason'], 'Motif connu du gestionnaire.')
 
     def test_l_historique_ne_se_modifie_pas(self):
         self.set_status(self.aminata_member, 'suspendu', 'Motif.')
@@ -429,7 +411,7 @@ class MemberBaseTests(StatusTestCase):
         return [f"{row['first_name']} {row['last_name']}" for row in response.json()['results']]
 
     def test_un_fondateur_voit_tous_les_membres(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()['count'], 2)
@@ -440,12 +422,12 @@ class MemberBaseTests(StatusTestCase):
         )
 
     def test_les_plus_recents_d_abord(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         self.assertEqual(self.names(self.client.get(self.url)), ['Moussa Fall', 'Aminata Ndiaye'])
         self.assertEqual(self.names(self.client.get(self.url, {'ordering': 'date'})), ['Aminata Ndiaye', 'Moussa Fall'])
 
     def test_tri_par_nom_et_par_territoire(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         self.assertEqual(self.names(self.client.get(self.url, {'ordering': 'name'})), ['Moussa Fall', 'Aminata Ndiaye'])
         self.assertEqual(self.names(self.client.get(self.url, {'ordering': '-name'})), ['Aminata Ndiaye', 'Moussa Fall'])
         self.assertEqual(self.names(self.client.get(self.url, {'ordering': 'place'})), ['Moussa Fall', 'Aminata Ndiaye'])
@@ -459,14 +441,14 @@ class MemberBaseTests(StatusTestCase):
         self.assertEqual(self.client.get(f'/api/members/{self.moussa_member.public_id}/photo/').status_code, 404)
 
     def test_filtre_par_statut(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         self.set_status(self.moussa_member, 'suspendu', 'Motif.')
         self.assertEqual(self.names(self.client.get(self.url, {'status': 'suspendu'})), ['Moussa Fall'])
         self.assertEqual(self.names(self.client.get(self.url, {'status': 'actif'})), ['Aminata Ndiaye'])
         self.assertEqual(self.client.get(self.url, {'status': 'banni'}).status_code, 400)
 
     def test_recherche_par_nom_courriel_ou_numero(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         self.assertEqual(self.names(self.client.get(self.url, {'search': 'aminata'})), ['Aminata Ndiaye'])
         self.assertEqual(self.names(self.client.get(self.url, {'search': 'NDIAYE aminata'})), ['Aminata Ndiaye'])
         self.assertEqual(self.names(self.client.get(self.url, {'search': 'moussa@example'})), ['Moussa Fall'])
@@ -474,12 +456,12 @@ class MemberBaseTests(StatusTestCase):
         self.assertEqual(self.names(self.client.get(self.url, {'search': 'inconnu'})), [])
 
     def test_filtre_par_role(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         self.assertEqual(self.names(self.client.get(self.url, {'role': 'coordonnateur'})), ['Khady Ba', 'Mamadou Diop'])
         self.assertEqual(self.client.get(self.url, {'role': 'roi'}).status_code, 400)
 
     def test_pagination(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         data = self.client.get(self.url, {'page_size': 1}).json()
         self.assertEqual((data['count'], len(data['results'])), (2, 1))
         self.assertIsNotNone(data['next'])
@@ -488,7 +470,7 @@ class MemberBaseTests(StatusTestCase):
         self.assertEqual(self.client.get(self.url).status_code, 401)
 
     def test_fiche_complete(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         data = self.client.get(f'/api/members/{self.aminata_member.public_id}/').json()
         self.assertEqual(data['address'], '1, rue du Marché')
         self.assertEqual(data['territory']['name'], 'Pikine')

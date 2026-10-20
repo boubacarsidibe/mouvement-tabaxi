@@ -43,6 +43,8 @@ export interface MemberRecord extends ListedMember {
   status_history: StatusChange[] | null;
   /** Fondateur : tout compte ; coordonnateur : les membres simples de sa zone ; jamais son propre compte. */
   can_change_status: boolean;
+  /** Gestionnaires : effacer les données personnelles d'un compte (jamais le sien, ni un fondateur). */
+  can_erase: boolean;
 }
 
 export interface MemberPage {
@@ -97,6 +99,10 @@ export class MembersService {
 
   get(id: string): Promise<MemberRecord> {
     return firstValueFrom(this.http.get<MemberRecord>(`/api/members/${id}/`));
+  }
+
+  erase(id: string, reason: string): Promise<MemberRecord> {
+    return firstValueFrom(this.http.post<MemberRecord>(`/api/members/${id}/erase/`, { reason }));
   }
 
   changeStatus(id: string, status: MemberStatus, reason: string): Promise<MemberRecord> {

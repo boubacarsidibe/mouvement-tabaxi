@@ -148,5 +148,7 @@ def build(user):
             }
             for application in pending.select_related('territory').order_by('-created_at', '-id')[:RECENT]
         ]
-        data['recent_actions'] = list(AuditEntry.objects.all()[:RECENT])
+    if user.is_developer:
+        # Le journal n'est montré qu'au développeur, sans ses propres actions.
+        data['recent_actions'] = list(AuditEntry.objects.shown()[:RECENT])
     return data

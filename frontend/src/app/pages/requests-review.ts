@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { UiIcon } from '../shared/ui-icon';
 import { readProblem } from '../core/api-problem';
+import { AuthService } from '../core/auth.service';
 import {
   ApplicationFilters,
   ApplicationPage,
@@ -195,8 +196,11 @@ export class RequestsList implements OnInit {
               <div>
                 <dt>Décision</dt>
                 <dd>
-                  le {{ app.decided_at | date: 'dd/MM/yyyy' }} par
-                  {{ app.decided_by?.first_name }} {{ app.decided_by?.last_name }}
+                  le {{ app.decided_at | date: 'dd/MM/yyyy' }}
+                  <!-- Sans auteur : le développeur, dont les actions ne sont pas montrées. -->
+                  @if (app.decided_by; as decider) {
+                    par {{ decider.first_name }} {{ decider.last_name }}
+                  }
                 </dd>
               </div>
             }
@@ -210,8 +214,12 @@ export class RequestsList implements OnInit {
           </div>
         </article>
         <aside class="panel decision-panel">
-          <h2>Examiner la demande</h2>
-          @if (app.status === 'a_examiner') {
+          <h2>{{ auth.canManageAccounts() ? 'Examiner la demande' : 'Décision' }}</h2>
+          @if (!auth.canManageAccounts()) {
+            <p class="info-note">
+              Seuls les gestionnaires des adhésions acceptent ou refusent une demande. Vous pouvez la consulter.
+            </p>
+          } @else if (app.status === 'a_examiner') {
             <p>Chaque décision est datée et ajoutée au journal d’actions.</p>
             <label
               >Note interne<textarea rows="3" [ngModel]="note()" (ngModelChange)="note.set($event)"
@@ -269,6 +277,7 @@ export class RequestsList implements OnInit {
   `,
 })
 export class RequestDetail implements OnInit {
+  protected readonly auth = inject(AuthService);
   private readonly review = inject(ReviewService);
   private readonly route = inject(ActivatedRoute);
   protected readonly application = signal<ReviewedApplication | null>(null);

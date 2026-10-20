@@ -32,30 +32,28 @@ FOUNDER_PROTECTED = (
     "Le compte d'un membre fondateur ne peut être ni suspendu ni radié depuis la plateforme. "
     "Si c'est vraiment nécessaire, le bureau le demande au développeur."
 )
-COORDINATOR_LIMIT = 'Un coordonnateur ne change que le statut des membres simples de sa zone.'
+MANAGERS_ONLY = 'Seuls les gestionnaires des adhésions changent le statut d’un compte.'
+COORDINATOR_LIMIT = MANAGERS_ONLY  # ancien nom, gardé pour les importations existantes
 
 
 def can_change_status(actor, member):
     """Qui peut changer le statut de ce membre, déjà pris dans le périmètre de ``actor``.
 
-    Un fondateur gère les membres simples et les coordonnateurs ; un coordonnateur, les membres
-    simples de sa zone. Le compte d'un fondateur ne se suspend ni ne se radie depuis la
-    plateforme, même par un autre fondateur : seul le développeur le fait, avec
-    ``manage.py statut_compte``. Personne ne change son propre statut.
+    Seuls les gestionnaires des adhésions (et le développeur) le font : pour les membres simples et les
+    coordonnateurs. Les fondateurs, coordonnateurs et autres membres du bureau consultent seulement.
+    Le compte d'un fondateur ou d'un gestionnaire ne se suspend ni ne se radie par un gestionnaire : seul le
+    développeur le fait. Personne ne change son propre statut.
     """
-    if member.user_id == actor.pk:
+    if member.user_id == actor.pk or not actor.can_manage_accounts:
         return False
-    role = member.user.role
-    if role == User.Role.FONDATEUR:
-        return False
-    if actor.is_founder:
-        return True
-    return actor.is_bureau and role == User.Role.MEMBRE
+    if member.user.role in (User.Role.FONDATEUR, User.Role.GESTIONNAIRE):
+        return actor.is_developer
+    return True
 
 
 def refusal_detail(member):
     """Message du refus (403) quand ``can_change_status`` répond non pour le compte d'un autre."""
-    return FOUNDER_PROTECTED if member.user.role == User.Role.FONDATEUR else COORDINATOR_LIMIT
+    return FOUNDER_PROTECTED if member.user.role == User.Role.FONDATEUR else MANAGERS_ONLY
 
 
 def change_status(member, new_status, *, by, reason=''):

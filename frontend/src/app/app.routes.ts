@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, bureauGuard, founderGuard, guestGuard } from './core/auth.guards';
+import { authGuard, bureauGuard, developerGuard, founderGuard, guestGuard } from './core/auth.guards';
 import { ResetPasswordPage } from './pages/reset-password-page';
 import { AuthPage } from './pages/auth-page';
 import { FinalizePage } from './pages/finalize-page';
@@ -21,13 +21,15 @@ function member(path: string, view: string, title: string) {
   };
 }
 
-/** Interface du bureau exécutif : coordonnateurs et fondateurs (ou fondateurs seuls). */
-function bureau(path: string, view: string, title: string, foundersOnly = false) {
+const ACCESS = { bureau: bureauGuard, founders: founderGuard, developer: developerGuard };
+
+/** Interface du bureau exécutif : coordonnateurs et fondateurs, fondateurs seuls, ou développeur seul. */
+function bureau(path: string, view: string, title: string, access: keyof typeof ACCESS = 'bureau') {
   return {
     path,
     // Chargé à la demande : l'interface du bureau n'alourdit pas la page d'accueil.
     loadComponent: () => import('./pages/admin-page').then((module) => module.AdminPage),
-    canActivate: [foundersOnly ? founderGuard : bureauGuard],
+    canActivate: [ACCESS[access]],
     data: { view },
     title,
   };
@@ -68,8 +70,8 @@ export const routes: Routes = [
   member('membre/activites/:id', 'activity', 'Activité — TABAXI'),
 
   bureau('bureau', 'dashboard', 'Tableau de bord — TABAXI'),
-  bureau('bureau/demandes', 'requests', 'Demandes d’adhésion — TABAXI', true),
-  bureau('bureau/demandes/:id', 'request-detail', 'Examiner la demande — TABAXI', true),
+  bureau('bureau/demandes', 'requests', 'Demandes d’adhésion — TABAXI'),
+  bureau('bureau/demandes/:id', 'request-detail', 'Demande d’adhésion — TABAXI'),
   bureau('bureau/membres', 'members', 'Base des membres — TABAXI'),
   bureau('bureau/membres/:id', 'member-detail', 'Fiche membre — TABAXI'),
   bureau('bureau/programmes', 'programs', 'Programmes — TABAXI'),
@@ -82,9 +84,9 @@ export const routes: Routes = [
   bureau('bureau/activites/:id/compte-rendu', 'report', 'Compte rendu — TABAXI'),
   bureau('bureau/activites/:id/presences', 'attendance', 'Présences — TABAXI'),
   bureau('bureau/territoires', 'territories', 'Localités — TABAXI'),
-  bureau('bureau/comptes', 'accounts', 'Comptes d’accès — TABAXI', true),
-  bureau('bureau/comptes/inviter', 'invite', 'Inviter un coordonnateur — TABAXI', true),
+  bureau('bureau/comptes', 'accounts', 'Comptes d’accès — TABAXI', 'founders'),
+  bureau('bureau/comptes/inviter', 'invite', 'Inviter un coordonnateur — TABAXI', 'founders'),
   bureau('bureau/coordonnateurs', 'coordinators', 'Coordonnateurs — TABAXI'),
-  bureau('bureau/journal', 'audit', 'Journal des actions — TABAXI', true),
+  bureau('bureau/journal', 'audit', 'Journal des actions — TABAXI', 'developer'),
   { path: '**', redirectTo: '' },
 ];

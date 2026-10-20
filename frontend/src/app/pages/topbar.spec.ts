@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { AuthService } from '../core/auth.service';
-import { TEST_FOUNDER, TEST_MEMBER } from '../core/testing';
+import { TEST_DEVELOPER, TEST_FOUNDER, TEST_MEMBER } from '../core/testing';
 import { AdminPage } from './admin-page';
 import { MemberPage } from './member-page';
 
@@ -67,5 +67,16 @@ describe('Haut des écrans et sécurité du compte', () => {
     const heading = root().querySelector('.page-heading') as HTMLElement;
     expect(heading.querySelector('h1')?.textContent?.trim()).toBe('Inviter un coordonnateur');
     expect(heading.querySelector('p')).toBeNull();
+  });
+
+  it('bureau : le journal des actions n’est proposé qu’au développeur', async () => {
+    await open('bureau', AdminPage, 'dashboard', TEST_FOUNDER);
+    expect(root().querySelector('a[href="/bureau/journal"]')).toBeNull();
+    expect(root().textContent).toContain('Comptes d’accès');
+  });
+
+  it('bureau : le développeur voit le journal des actions dans le menu', async () => {
+    await open('bureau', AdminPage, 'dashboard', TEST_DEVELOPER);
+    expect(root().querySelector('a[href="/bureau/journal"]')).not.toBeNull();
   });
 });

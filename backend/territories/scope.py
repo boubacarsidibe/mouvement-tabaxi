@@ -37,7 +37,7 @@ def visible_territory_ids(user):
     """Territoires que l'utilisateur peut voir au bureau ; None signifie « tous »."""
     if not user.is_authenticated:
         return set()
-    if user.is_founder:
+    if user.sees_all:
         return None
     if user.is_bureau and user.territory_id:
         return subtree_ids(user.territory)

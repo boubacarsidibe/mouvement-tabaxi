@@ -82,7 +82,7 @@ La demande est maintenant **À examiner**.
 
 1. **Accepter la demande**. Le statut passe à **Acceptée**.
 2. Le courriel « Votre demande d'adhésion au Mouvement TABAXI » part vers la personne. Il contient le lien personnel `…/finaliser?jeton=…`, valable 7 jours et utilisable une seule fois. En local, le copier depuis le terminal du backend.
-3. Menu **Journal des actions** (`/bureau/journal`) : l'acceptation y figure avec son auteur et sa date.
+3. Menu **Journal des actions** (`/bureau/journal`), avec le compte développeur seulement (un fondateur ne le voit pas) : l'acceptation y figure avec son auteur et sa date.
 
 Variante, sur une autre demande : **Refuser avec un motif**, écrire le motif (obligatoire), **Confirmer le refus**. Le statut passe à **Rejetée** et la personne reçoit le motif par courriel.
 

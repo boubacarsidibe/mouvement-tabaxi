@@ -7,7 +7,7 @@ export interface InvitationDraft {
   email: string;
   first_name: string;
   last_name: string;
-  role: 'coordonnateur' | 'fondateur';
+  role: 'coordonnateur' | 'fondateur' | 'gestionnaire';
   territory: number | null;
 }
 
