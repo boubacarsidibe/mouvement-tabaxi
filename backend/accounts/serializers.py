@@ -18,7 +18,7 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ('id', 'email', 'first_name', 'last_name', 'role', 'role_label', 'is_bureau', 'is_developer', 'territory')
+        fields = ('id', 'email', 'first_name', 'last_name', 'role', 'role_label', 'is_bureau', 'is_developer', 'is_manager', 'territory')
         read_only_fields = fields
 
 
@@ -83,11 +83,7 @@ class PasswordChangeSerializer(serializers.Serializer):
 class InvitationSerializer(serializers.Serializer):
     """Invitation au bureau : courriel, nom, fonction et territoire."""
 
-    BUREAU_ROLES = [
-        (User.Role.COORDONNATEUR, 'Coordonnateur'),
-        (User.Role.FONDATEUR, 'Membre fondateur'),
-        (User.Role.GESTIONNAIRE, 'Gestionnaire des adhésions'),
-    ]
+    BUREAU_ROLES = [(User.Role.COORDONNATEUR, 'Coordonnateur'), (User.Role.FONDATEUR, 'Membre fondateur')]
 
     email = serializers.EmailField(label='courriel')
     first_name = serializers.CharField(label='prénom', max_length=150)
@@ -115,15 +111,7 @@ class InvitationSerializer(serializers.Serializer):
             )
         return value
 
-    def validate_role(self, value):
-        request = self.context.get('request')
-        if value == User.Role.GESTIONNAIRE and not (request and request.user.is_developer):
-            raise serializers.ValidationError('Seul le développeur de la plateforme ajoute un gestionnaire.')
-        return value
-
     def validate(self, data):
-        if data['role'] == User.Role.GESTIONNAIRE:
-            data['territory'] = None  # un gestionnaire intervient sur tous les territoires
         if data['role'] == User.Role.COORDONNATEUR and data.get('territory') is None:
             raise serializers.ValidationError({'territory': ['Un coordonnateur doit être rattaché à un territoire.']})
         return data

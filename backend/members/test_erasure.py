@@ -35,8 +35,8 @@ class ErasureTestCase(TestCase):
             member = Member.objects.create(user=user, joined_on=date(2026, 3, 12), address='1, rue du Marché', phone='+221 77 000 00 00')
             return user, member
 
-        cls.manager, cls.manager_member = person('gestionnaire@example.org', 'Awa', 'Kane', 'gestionnaire', None)
-        cls.other_manager, cls.other_manager_member = person('autre@example.org', 'Omar', 'Fall', 'gestionnaire', None)
+        cls.manager, cls.manager_member = person('gestionnaire@example.org', 'Awa', 'Kane', 'coordonnateur', cls.dakar, is_manager=True)
+        cls.other_manager, cls.other_manager_member = person('autre@example.org', 'Omar', 'Fall', 'coordonnateur', cls.dakar, is_manager=True)
         cls.founder, cls.founder_member = person('fondateur@example.org', 'Ibrahima', 'Sow', 'fondateur', None)
         cls.coordinator, cls.coordinator_member = person('coord@example.org', 'Mamadou', 'Diop', 'coordonnateur', cls.dakar)
         cls.aminata, cls.aminata_member = person('aminata@example.org', 'Aminata', 'Ndiaye', 'membre', cls.pikine)
@@ -153,39 +153,83 @@ class ErasureTests(ErasureTestCase):
 
 
 class ManagerAccountTests(ErasureTestCase):
-    def invite(self, actor, **changes):
-        payload = {
-            'email': 'nouveau@example.org', 'first_name': 'Sidy', 'last_name': 'Ly', 'role': 'gestionnaire',
-            'territory': None, **changes,
-        }
+    """Le développeur choisit, parmi les comptes existants, les gestionnaires des adhésions."""
+
+    def set_manager(self, actor, member, manager=True):
         self.client.force_login(actor)
-        return self.client.post('/api/auth/invitations/', payload, content_type=JSON)
+        return self.client.post(
+            f'/api/members/{member.public_id}/manager/', {'manager': manager}, content_type=JSON
+        )
 
-    def test_le_developpeur_ajoute_un_gestionnaire(self):
-        response = self.invite(self.developer)
-        self.assertEqual(response.status_code, 201, response.content)
-        user = User.objects.get(email='nouveau@example.org')
-        self.assertEqual((user.role, user.territory), ('gestionnaire', None))
-        self.assertEqual(len(mail.outbox), 1)
+    def test_le_developpeur_donne_la_marque_a_un_coordonnateur(self):
+        response = self.set_manager(self.developer, self.coordinator_member)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertTrue(response.json()['is_manager'])
+        self.coordinator.refresh_from_db()
+        self.assertTrue(self.coordinator.is_manager)
+        self.assertEqual(self.coordinator.role, 'coordonnateur')
 
-    def test_un_territoire_envoye_est_ignore(self):
-        self.assertEqual(self.invite(self.developer, territory=self.dakar.pk).status_code, 201)
-        self.assertIsNone(User.objects.get(email='nouveau@example.org').territory)
+    def test_le_developpeur_donne_la_marque_a_un_fondateur_et_la_retire(self):
+        self.assertEqual(self.set_manager(self.developer, self.founder_member).status_code, 200)
+        self.founder.refresh_from_db()
+        self.assertTrue(self.founder.is_manager)
+        self.assertEqual(self.set_manager(self.developer, self.founder_member, False).status_code, 200)
+        self.founder.refresh_from_db()
+        self.assertFalse(self.founder.is_manager)
 
-    def test_ni_un_fondateur_ni_un_gestionnaire_n_ajoutent_un_gestionnaire(self):
-        for actor in (self.founder, self.manager, self.coordinator):
-            response = self.invite(actor)
-            self.assertIn(response.status_code, (400, 403), actor.email)
-            self.assertFalse(User.objects.filter(email='nouveau@example.org').exists())
+    def test_un_membre_simple_ne_peut_pas_etre_gestionnaire(self):
+        response = self.set_manager(self.developer, self.aminata_member)
+        self.assertEqual(response.status_code, 400)
+        self.aminata.refresh_from_db()
+        self.assertFalse(self.aminata.is_manager)
 
-    def test_un_fondateur_invite_toujours_un_coordonnateur(self):
-        response = self.invite(self.founder, role='coordonnateur', territory=self.dakar.pk)
-        self.assertEqual(response.status_code, 201, response.content)
+    def test_un_compte_desactive_ne_devient_pas_gestionnaire(self):
+        User.objects.filter(pk=self.coordinator.pk).update(is_active=False)
+        self.assertEqual(self.set_manager(self.developer, self.coordinator_member).status_code, 400)
 
-    def test_le_gestionnaire_ouvre_l_interface_du_bureau_et_voit_tout(self):
+    def test_seul_le_developpeur_choisit_les_gestionnaires(self):
+        for actor in (self.manager, self.founder, self.coordinator, self.aminata):
+            response = self.set_manager(actor, self.coordinator_member)
+            self.assertIn(response.status_code, (403, 404), actor.email)
+        self.coordinator.refresh_from_db()
+        self.assertFalse(self.coordinator.is_manager)
+
+    def test_la_marque_est_inscrite_au_journal_sans_doublon(self):
+        self.set_manager(self.developer, self.coordinator_member)
+        self.set_manager(self.developer, self.coordinator_member)
+        entries = AuditEntry.objects.filter(action=AuditEntry.Action.MANAGER_CHANGED)
+        self.assertEqual(entries.count(), 1)
+        self.assertEqual(entries.get().subject, 'Mamadou Diop')
+
+    def test_la_fiche_dit_si_la_marque_peut_etre_changee(self):
+        self.client.force_login(self.developer)
+        self.assertTrue(self.client.get(f'/api/members/{self.coordinator_member.public_id}/').json()['can_set_manager'])
+        self.assertFalse(self.client.get(f'/api/members/{self.aminata_member.public_id}/').json()['can_set_manager'])
+        self.client.force_login(self.manager)
+        self.assertFalse(self.client.get(f'/api/members/{self.coordinator_member.public_id}/').json()['can_set_manager'])
+
+    def test_la_liste_se_filtre_par_gestionnaire(self):
+        self.client.force_login(self.developer)
+        rows = self.client.get('/api/members/', {'role': 'coordonnateur,fondateur', 'manager': 'true'}).json()['results']
+        self.assertEqual({row['email'] for row in rows}, {'gestionnaire@example.org', 'autre@example.org'})
+        self.assertTrue(all(row['is_manager'] for row in rows))
+        rows = self.client.get('/api/members/', {'role': 'coordonnateur,fondateur', 'manager': 'false'}).json()['results']
+        self.assertNotIn('gestionnaire@example.org', {row['email'] for row in rows})
+
+    def test_un_coordonnateur_gestionnaire_garde_son_interface_et_voit_tout(self):
         self.client.force_login(self.manager)
         me = self.client.get('/api/auth/me/').json()
-        self.assertEqual((me['role'], me['is_bureau']), ('gestionnaire', True))
+        self.assertEqual((me['role'], me['is_bureau'], me['is_manager']), ('coordonnateur', True, True))
         names = {row['first_name'] for row in self.client.get('/api/members/').json()['results']}
         self.assertEqual(names, {'Aminata'})
         self.assertEqual(self.client.get('/api/applications/').status_code, 200)
+
+    def test_on_ne_peut_plus_inviter_un_gestionnaire(self):
+        self.client.force_login(self.developer)
+        response = self.client.post(
+            '/api/auth/invitations/',
+            {'email': 'nouveau@example.org', 'first_name': 'Sidy', 'last_name': 'Ly', 'role': 'gestionnaire', 'territory': None},
+            content_type=JSON,
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(User.objects.filter(email='nouveau@example.org').exists())

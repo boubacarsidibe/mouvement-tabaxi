@@ -168,7 +168,7 @@ function messageOf(error: unknown): string {
                 @if (kind() === 'accounts') {
                   <td data-label="Courriel">{{ item.email }}</td>
                 }
-                <td data-label="Fonction">{{ item.role_label }}</td>
+                <td data-label="Fonction">{{ item.role_label }}@if (item.is_manager) { <span class="badge success">Gestionnaire</span> }</td>
               }
               <td data-label="Localité">{{ item.territory?.name ?? 'Tous les territoires' }}</td>
               <td data-label="Date">{{ item.joined_on | date: 'dd/MM/yyyy' }}</td>
@@ -352,7 +352,7 @@ const REASON_REQUIRED: Partial<Record<MemberStatus, string>> = {
             <div>
               <p class="eyebrow">{{ person.number }}</p>
               <h2>{{ person.first_name }} {{ person.last_name }}</h2>
-              <p>{{ person.role_label }}{{ person.territory ? ' · ' + person.territory.name : '' }}</p>
+              <p>{{ person.role_label }}{{ person.is_manager ? ' · Gestionnaire des adhésions' : '' }}{{ person.territory ? ' · ' + person.territory.name : '' }}</p>
             </div>
             <span
               class="badge"

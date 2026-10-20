@@ -48,7 +48,6 @@ class User(AbstractUser):
         MEMBRE = 'membre', 'Membre simple'
         COORDONNATEUR = 'coordonnateur', 'Coordonnateur'
         FONDATEUR = 'fondateur', 'Membre fondateur'
-        GESTIONNAIRE = 'gestionnaire', 'Gestionnaire des adhésions'
 
     username = None
     email = models.EmailField('courriel', unique=True)
@@ -67,6 +66,9 @@ class User(AbstractUser):
     # et ses propres actions n'y figurent pas. Ne se donne qu'en ligne de commande
     # (``manage.py compte_developpeur``), jamais depuis la plateforme.
     is_developer = models.BooleanField('développeur', default=False, db_default=False)
+    # Gestionnaire des adhésions : un coordonnateur ou un fondateur choisi par le développeur. Seuls les
+    # gestionnaires (et le développeur) décident des demandes, suspendent, radient et suppriment des comptes.
+    is_manager = models.BooleanField('gestionnaire des adhésions', default=False, db_default=False)
 
     USERNAME_FIELD = 'email'
     # createsuperuser demande aussi le prénom et le nom (carte de membre, en-têtes).
@@ -96,23 +98,19 @@ class User(AbstractUser):
         return self.role == self.Role.FONDATEUR
 
     @property
-    def is_gestionnaire(self):
-        return self.role == self.Role.GESTIONNAIRE
-
-    @property
     def can_manage_accounts(self):
         """Seuls les gestionnaires (et le développeur) décident des adhésions, suspendent et effacent des comptes."""
-        return self.is_gestionnaire or self.is_developer
+        return self.is_manager or self.is_developer
 
     @property
     def sees_all(self):
         """Voit tous les territoires : fondateurs, gestionnaires et développeur."""
-        return self.is_founder or self.is_gestionnaire or self.is_developer
+        return self.is_founder or self.is_manager or self.is_developer
 
     @property
     def is_bureau(self):
-        """Accès à l'interface du bureau : coordonnateurs, fondateurs et gestionnaires des adhésions."""
-        return self.role in (self.Role.COORDONNATEUR, self.Role.FONDATEUR, self.Role.GESTIONNAIRE)
+        """Le bureau exécutif réunit les coordonnateurs et les fondateurs."""
+        return self.role in (self.Role.COORDONNATEUR, self.Role.FONDATEUR)
 
 
 def shown_author(user):

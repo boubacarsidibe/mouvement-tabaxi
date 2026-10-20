@@ -39,7 +39,9 @@ class StatusTestCase(TestCase):
             return user, Member.objects.create(user=user, joined_on=joined, address='1, rue du Marché')
 
         cls.founder, cls.founder_member = person('fondateur@example.org', 'Ibrahima', 'Sow', User.Role.FONDATEUR, None)
-        cls.manager, cls.manager_member = person('gestionnaire@example.org', 'Awa', 'Kane', User.Role.GESTIONNAIRE, None)
+        cls.manager, cls.manager_member = person('gestionnaire@example.org', 'Awa', 'Kane', User.Role.COORDONNATEUR, cls.dakar_region)
+        User.objects.filter(pk=cls.manager.pk).update(is_manager=True)
+        cls.manager.refresh_from_db()
         cls.coordinator, cls.coordinator_member = person('coord@example.org', 'Mamadou', 'Diop', User.Role.COORDONNATEUR, cls.dakar_region)
         cls.other_coordinator, _ = person('thies@example.org', 'Khady', 'Ba', User.Role.COORDONNATEUR, cls.mbour)
         cls.aminata, cls.aminata_member = person(
@@ -418,7 +420,7 @@ class MemberBaseTests(StatusTestCase):
         row = response.json()['results'][0]
         self.assertEqual(
             set(row),
-            {'id', 'number', 'first_name', 'last_name', 'email', 'role', 'role_label', 'territory', 'joined_on', 'status', 'status_label'},
+            {'id', 'number', 'first_name', 'last_name', 'email', 'role', 'role_label', 'territory', 'joined_on', 'status', 'status_label', 'is_manager'},
         )
 
     def test_les_plus_recents_d_abord(self):
@@ -457,7 +459,7 @@ class MemberBaseTests(StatusTestCase):
 
     def test_filtre_par_role(self):
         self.client.force_login(self.manager)
-        self.assertEqual(self.names(self.client.get(self.url, {'role': 'coordonnateur'})), ['Khady Ba', 'Mamadou Diop'])
+        self.assertEqual(self.names(self.client.get(self.url, {'role': 'coordonnateur'})), ['Khady Ba', 'Mamadou Diop', 'Awa Kane'])
         self.assertEqual(self.client.get(self.url, {'role': 'roi'}).status_code, 400)
 
     def test_pagination(self):

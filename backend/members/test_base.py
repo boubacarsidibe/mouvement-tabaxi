@@ -39,7 +39,6 @@ class BaseTestCase(TestCase):
             return user, Member.objects.create(user=user, joined_on=joined)
 
         cls.founder, _ = person('fondateur@example.org', 'Ibrahima', 'Sow', 'fondateur', None, date(2025, 12, 1))
-        cls.manager, _ = person('gestionnaire@example.org', 'Awa', 'Kane', 'gestionnaire', None, date(2025, 12, 2))
         cls.coord_dakar, _ = person('dakar@example.org', 'Mamadou', 'Diop', 'coordonnateur', cls.dakar_region, date(2026, 1, 6))
         cls.coord_pikine, _ = person('pikine@example.org', 'Rokhaya', 'Gueye', 'coordonnateur', cls.pikine, date(2026, 2, 2))
         cls.coord_thies, _ = person('thies@example.org', 'Khady', 'Ba', 'coordonnateur', cls.thies_region, date(2026, 3, 9))
@@ -140,7 +139,8 @@ class SearchAndCombinationTests(BaseTestCase):
         self.assertEqual(self.names(self.get(self.founder, search='LIMANE')), ['Élimane'])
 
     def test_statut_et_territoire(self):
-        self.client.force_login(self.manager)
+        User.objects.filter(pk=self.founder.pk).update(is_manager=True)
+        self.client.force_login(self.founder)
         self.client.post(
             f'/api/members/{self.cheikh.member.public_id}/status/', {'status': 'suspendu', 'reason': 'Motif.'}, content_type='application/json'
         )

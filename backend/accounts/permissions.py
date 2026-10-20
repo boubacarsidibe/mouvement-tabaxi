@@ -23,6 +23,16 @@ class IsDeveloper(BasePermission):
         return bool(user and user.is_authenticated and user.is_developer)
 
 
+class IsDeveloperAccount(BasePermission):
+    """Réservé au développeur : choix des gestionnaires des adhésions."""
+
+    message = 'Seul le développeur de la plateforme choisit les gestionnaires des adhésions.'
+
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(user and user.is_authenticated and user.is_developer)
+
+
 class IsAccountManager(BasePermission):
     """Réservé aux gestionnaires des adhésions et au développeur : décisions sur les demandes, statuts, suppressions."""
 

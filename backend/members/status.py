@@ -41,12 +41,12 @@ def can_change_status(actor, member):
 
     Seuls les gestionnaires des adhésions (et le développeur) le font : pour les membres simples et les
     coordonnateurs. Les fondateurs, coordonnateurs et autres membres du bureau consultent seulement.
-    Le compte d'un fondateur ou d'un gestionnaire ne se suspend ni ne se radie par un gestionnaire : seul le
+    Le compte d'un fondateur ou d'un autre gestionnaire ne se suspend ni ne se radie par un gestionnaire : seul le
     développeur le fait. Personne ne change son propre statut.
     """
     if member.user_id == actor.pk or not actor.can_manage_accounts:
         return False
-    if member.user.role in (User.Role.FONDATEUR, User.Role.GESTIONNAIRE):
+    if member.user.role == User.Role.FONDATEUR or member.user.is_manager:
         return actor.is_developer
     return True
 

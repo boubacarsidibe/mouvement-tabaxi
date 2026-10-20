@@ -18,7 +18,7 @@ class ReviewTestCase(TestCase):
             'fondateur@example.org', PASSWORD, role=User.Role.FONDATEUR, first_name='Aïssatou', last_name='Kane'
         )
         cls.gestionnaire = User.objects.create_user(
-            'gestionnaire@example.org', PASSWORD, role=User.Role.GESTIONNAIRE, first_name='Moussa', last_name='Diop'
+            'gestionnaire@example.org', PASSWORD, role=User.Role.COORDONNATEUR, is_manager=True, first_name='Moussa', last_name='Diop'
         )
         cls.coordonnateur = User.objects.create_user('coord@example.org', PASSWORD, role=User.Role.COORDONNATEUR)
         cls.membre = User.objects.create_user('membre@example.org', PASSWORD)

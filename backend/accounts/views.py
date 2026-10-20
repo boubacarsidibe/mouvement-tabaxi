@@ -175,7 +175,7 @@ class PasswordChangeView(APIView):
 
 
 class InvitationCreateView(APIView):
-    """Un fondateur invite une personne au bureau exécutif ; seul le développeur ajoute un gestionnaire."""
+    """Un fondateur invite une personne au bureau exécutif."""
 
     permission_classes = [IsFounderOrDeveloper]
 

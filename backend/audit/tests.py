@@ -32,7 +32,7 @@ class AuditTestCase(TestCase):
             'fondateur@example.org', PASSWORD, first_name='Ibrahima', last_name='Sow', role=User.Role.FONDATEUR
         )
         cls.manager = User.objects.create_user(
-            'gestionnaire@example.org', PASSWORD, first_name='Ibrahima', last_name='Sow', role=User.Role.GESTIONNAIRE
+            'gestionnaire@example.org', PASSWORD, first_name='Ibrahima', last_name='Sow', role=User.Role.COORDONNATEUR, is_manager=True
         )
         cls.other_founder = User.objects.create_user(
             'autre@example.org', PASSWORD, first_name='Aïssatou', last_name='Ba', role=User.Role.FONDATEUR

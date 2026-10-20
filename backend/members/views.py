@@ -9,15 +9,17 @@ from rest_framework.views import APIView
 
 from accounts.models import User
 from accounts.permissions import IsBureau
-from accounts.permissions import IsAccountManager
+from accounts.permissions import IsAccountManager, IsDeveloperAccount
 from accounts.serializers import UserSerializer
 from audit.exports import export_list
 
 from .filters import describe_filters, filter_members, order_members, read_roles, scoped_members
 from .erasure import ErasureRefused, erase_account
+from .managers import ManagerRefused, set_manager
 from .registration import LinkProblem, check_link, complete_registration
 from .serializers import (
     ErasureSerializer,
+    ManagerSerializer,
     MemberDetailSerializer,
     MemberListSerializer,
     MemberProfileSerializer,
@@ -201,6 +203,23 @@ class MemberEraseView(APIView):
             erase_account(member, by=request.user, reason=serializer.validated_data['reason'])
         except ErasureRefused as refusal:
             return Response({'detail': refusal.detail, 'code': refusal.code}, status=status.HTTP_403_FORBIDDEN)
+        member = scoped_members(request.user).get(pk=member.pk)
+        return Response(MemberDetailSerializer(member, context={'request': request}).data)
+
+
+class MemberManagerView(APIView):
+    """Le développeur donne ou retire la marque « gestionnaire des adhésions » à un coordonnateur ou un fondateur."""
+
+    permission_classes = [IsDeveloperAccount]
+
+    def post(self, request, pk):
+        member = generics.get_object_or_404(scoped_members(request.user), public_id=pk)
+        serializer = ManagerSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            set_manager(member, serializer.validated_data['manager'], by=request.user)
+        except ManagerRefused as refusal:
+            return Response({'detail': refusal.detail, 'code': refusal.code}, status=status.HTTP_400_BAD_REQUEST)
         member = scoped_members(request.user).get(pk=member.pk)
         return Response(MemberDetailSerializer(member, context={'request': request}).data)
 

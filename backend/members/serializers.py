@@ -11,6 +11,7 @@ from territories.serializers import TerritorySummarySerializer
 from .models import Member, MemberStatusChange
 from .photos import prepare_photo
 from .erasure import can_erase
+from .managers import can_set_manager
 from .status import can_change_status
 
 PHONE_FORMAT = RegexValidator(
@@ -179,12 +180,13 @@ class MemberListSerializer(serializers.ModelSerializer):
     role_label = serializers.CharField(source='user.get_role_display', read_only=True)
     territory = TerritorySummarySerializer(source='user.territory', read_only=True)
     status_label = serializers.CharField(source='get_status_display', read_only=True)
+    is_manager = serializers.BooleanField(source='user.is_manager', read_only=True)
 
     class Meta:
         model = Member
         fields = (
             'id', 'number', 'first_name', 'last_name', 'email', 'role', 'role_label', 'territory',
-            'joined_on', 'status', 'status_label',
+            'joined_on', 'status', 'status_label', 'is_manager',
         )
         read_only_fields = fields
 
@@ -220,16 +222,22 @@ class MemberDetailSerializer(MemberListSerializer):
     status_history = serializers.SerializerMethodField()
     can_change_status = serializers.SerializerMethodField()
     can_erase = serializers.SerializerMethodField()
+    can_set_manager = serializers.SerializerMethodField()
 
     class Meta(MemberListSerializer.Meta):
         fields = MemberListSerializer.Meta.fields + (
-            'phone', 'address', 'photo_url', 'status_history', 'can_change_status', 'can_erase'
+            'phone', 'address', 'photo_url', 'status_history', 'can_change_status', 'can_erase',
+            'can_set_manager',
         )
         read_only_fields = fields
 
     def get_can_change_status(self, member):
         request = self.context.get('request')
         return request is not None and can_change_status(request.user, member)
+
+    def get_can_set_manager(self, member):
+        request = self.context.get('request')
+        return request is not None and can_set_manager(request.user, member)
 
     def get_can_erase(self, member):
         request = self.context.get('request')
@@ -275,3 +283,9 @@ class ErasureSerializer(serializers.Serializer):
     """Suppression d'un compte : le motif est obligatoire et gardé au journal."""
 
     reason = serializers.CharField(label='motif', max_length=500, trim_whitespace=True)
+
+
+class ManagerSerializer(serializers.Serializer):
+    """Donner ou retirer la marque « gestionnaire des adhésions » à un compte."""
+
+    manager = serializers.BooleanField(label='gestionnaire')

@@ -55,7 +55,7 @@ class ExportTestCase(TestCase):
         cls.dame, _ = person('dame@example.org', 'Dame', 'Thiam', 'membre', cls.mbour, date(2026, 2, 25))
         # Seul rôle qui change un statut ; sans dossier de membre, pour ne pas changer les listes.
         cls.manager = User.objects.create_user(
-            'gestionnaire@example.org', PASSWORD, first_name='Ibrahima', last_name='Sow', role='gestionnaire'
+            'gestionnaire@example.org', PASSWORD, first_name='Ibrahima', last_name='Sow', role='coordonnateur', is_manager=True
         )
         # Seul compte qui lit le journal ; sans dossier de membre, pour ne pas changer les listes.
         cls.developer = User.objects.create_user('dev@example.org', PASSWORD, role='fondateur', is_developer=True)
