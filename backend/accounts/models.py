@@ -48,6 +48,7 @@ class User(AbstractUser):
         MEMBRE = 'membre', 'Membre simple'
         COORDONNATEUR = 'coordonnateur', 'Coordonnateur'
         FONDATEUR = 'fondateur', 'Membre fondateur'
+        GESTIONNAIRE = 'gestionnaire', 'Gestionnaire des adhésions'
 
     username = None
     email = models.EmailField('courriel', unique=True)
@@ -95,9 +96,23 @@ class User(AbstractUser):
         return self.role == self.Role.FONDATEUR
 
     @property
+    def is_gestionnaire(self):
+        return self.role == self.Role.GESTIONNAIRE
+
+    @property
+    def can_manage_accounts(self):
+        """Seuls les gestionnaires (et le développeur) décident des adhésions, suspendent et effacent des comptes."""
+        return self.is_gestionnaire or self.is_developer
+
+    @property
+    def sees_all(self):
+        """Voit tous les territoires : fondateurs, gestionnaires et développeur."""
+        return self.is_founder or self.is_gestionnaire or self.is_developer
+
+    @property
     def is_bureau(self):
-        """Le bureau exécutif réunit les coordonnateurs et les fondateurs."""
-        return self.role in (self.Role.COORDONNATEUR, self.Role.FONDATEUR)
+        """Accès à l'interface du bureau : coordonnateurs, fondateurs et gestionnaires des adhésions."""
+        return self.role in (self.Role.COORDONNATEUR, self.Role.FONDATEUR, self.Role.GESTIONNAIRE)
 
 
 def shown_author(user):

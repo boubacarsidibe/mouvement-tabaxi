@@ -467,6 +467,27 @@ const REASON_REQUIRED: Partial<Record<MemberStatus, string>> = {
                 </button>
               }
             }
+          @if (person.can_erase) {
+            <h3>Supprimer le compte</h3>
+            @if (erasing()) {
+              <p>
+                Les données personnelles (nom, courriel, adresse, téléphone, photo) sont effacées pour toujours.
+                L’historique reste, sans la personne.
+              </p>
+              <label
+                >Motif de la suppression
+                <textarea rows="3" name="erase_reason" [ngModel]="eraseReason()" (ngModelChange)="eraseReason.set($event)"></textarea>
+              </label>
+              <button class="btn btn-danger-outline btn-wide" type="button" [disabled]="busy()" (click)="confirmErase()">
+                Supprimer définitivement
+              </button>
+              <button class="btn btn-wide" type="button" (click)="erasing.set(false)">Annuler</button>
+            } @else {
+              <button class="btn btn-danger-outline btn-wide" type="button" (click)="startErase()">
+                Supprimer le compte
+              </button>
+            }
+          }
           @if (done()) {
             <p class="inline-success" role="status">✓ {{ done() }}</p>
           }
@@ -484,6 +505,8 @@ export class MemberDetail implements OnInit {
   /** Statut en cours de saisie du motif (suspension ou radiation), `null` sinon. */
   protected readonly target = signal<MemberStatus | null>(null);
   protected readonly reason = signal('');
+  protected readonly erasing = signal(false);
+  protected readonly eraseReason = signal('');
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly done = signal('');
@@ -508,6 +531,36 @@ export class MemberDetail implements OnInit {
           ? 'Ce membre est introuvable ou ne fait pas partie de votre territoire.'
           : problem.message,
       );
+    }
+  }
+
+  protected startErase() {
+    this.error.set('');
+    this.done.set('');
+    this.target.set(null);
+    this.eraseReason.set('');
+    this.erasing.set(true);
+  }
+
+  protected async confirmErase() {
+    const current = this.member();
+    if (!current) return;
+    const reason = this.eraseReason().trim();
+    if (!reason) {
+      this.error.set('Indiquez le motif de la suppression.');
+      return;
+    }
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      this.member.set(await this.members.erase(current.id, reason));
+      this.erasing.set(false);
+      this.done.set('Le compte a été supprimé : les données personnelles sont effacées.');
+    } catch (error) {
+      const problem = readProblem(error);
+      this.error.set(problem.fields['reason'] ?? problem.message);
+    } finally {
+      this.busy.set(false);
     }
   }
 

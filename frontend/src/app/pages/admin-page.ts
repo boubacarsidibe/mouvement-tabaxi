@@ -193,8 +193,8 @@ export class AdminPage {
     { view: 'accounts', label: 'Comptes d’accès', icon: 'key', link: '/bureau/comptes' },
     { view: 'audit', label: 'Journal des actions', icon: 'clipboard', link: '/bureau/journal' },
   ];
-  /** L'examen des demandes et les comptes d'accès sont réservés aux fondateurs. */
-  private readonly founderViews = new Set(['requests', 'accounts']);
+  /** Les comptes d'accès sont réservés aux fondateurs ; les demandes se consultent dans tout le bureau. */
+  private readonly founderViews = new Set(['accounts']);
   protected readonly visibleNavItems = computed(() =>
     this.navItems.filter((item) => {
       // Le journal des actions n'est montré qu'au développeur, pas même aux fondateurs.

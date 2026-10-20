@@ -9,12 +9,15 @@ from rest_framework.views import APIView
 
 from accounts.models import User
 from accounts.permissions import IsBureau
+from accounts.permissions import IsAccountManager
 from accounts.serializers import UserSerializer
 from audit.exports import export_list
 
 from .filters import describe_filters, filter_members, order_members, read_roles, scoped_members
+from .erasure import ErasureRefused, erase_account
 from .registration import LinkProblem, check_link, complete_registration
 from .serializers import (
+    ErasureSerializer,
     MemberDetailSerializer,
     MemberListSerializer,
     MemberProfileSerializer,
@@ -180,6 +183,26 @@ class MemberDetailView(generics.RetrieveAPIView):
 
     def get_queryset(self):
         return scoped_members(self.request.user)
+
+
+class MemberEraseView(APIView):
+    """Suppression définitive des données personnelles d'un compte, avec motif. Gestionnaires seulement.
+
+    L'historique reste, mais sans la personne (voir ``members.erasure``). Hors du périmètre : 404.
+    """
+
+    permission_classes = [IsAccountManager]
+
+    def post(self, request, pk):
+        member = generics.get_object_or_404(scoped_members(request.user), public_id=pk)
+        serializer = ErasureSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            erase_account(member, by=request.user, reason=serializer.validated_data['reason'])
+        except ErasureRefused as refusal:
+            return Response({'detail': refusal.detail, 'code': refusal.code}, status=status.HTTP_403_FORBIDDEN)
+        member = scoped_members(request.user).get(pk=member.pk)
+        return Response(MemberDetailSerializer(member, context={'request': request}).data)
 
 
 class MemberPhotoView(APIView):

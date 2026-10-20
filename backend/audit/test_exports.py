@@ -53,6 +53,10 @@ class ExportTestCase(TestCase):
         cls.bineta, _ = person('bineta@example.org', 'Bineta', 'Fall', 'membre', cls.rufisque, date(2026, 2, 20))
         cls.cheikh, _ = person('cheikh@example.org', 'Cheikh', 'Sarr', 'membre', cls.pikine, date(2026, 3, 31))
         cls.dame, _ = person('dame@example.org', 'Dame', 'Thiam', 'membre', cls.mbour, date(2026, 2, 25))
+        # Seul rôle qui change un statut ; sans dossier de membre, pour ne pas changer les listes.
+        cls.manager = User.objects.create_user(
+            'gestionnaire@example.org', PASSWORD, first_name='Ibrahima', last_name='Sow', role='gestionnaire'
+        )
         # Seul compte qui lit le journal ; sans dossier de membre, pour ne pas changer les listes.
         cls.developer = User.objects.create_user('dev@example.org', PASSWORD, role='fondateur', is_developer=True)
 
@@ -138,7 +142,7 @@ class MemberExportTests(ExportTestCase):
         self.assertIn('Tous les territoires', {row[5] for row in rows})
 
     def test_les_suspendus_figurent_avec_leur_statut(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         self.client.post(f'/api/members/{self.awa_member.public_id}/status/', {'status': 'suspendu', 'reason': 'Motif.'}, content_type=JSON)
         _, rows = table(self.client.get(self.url, {'status': 'suspendu'}))
         self.assertEqual([(row[2], row[7]) for row in rows], [('Awa', 'Suspendu')])
@@ -256,7 +260,7 @@ class ApplicationExportTests(ExportTestCase):
         self.assertEqual(entry.details['filters'], {'Statut': 'Rejetée'})
 
     def test_reserve_aux_fondateurs(self):
-        self.client.force_login(self.coordinator)
+        self.client.force_login(self.awa)
         self.assertEqual(self.client.get(self.url).status_code, 403)
         self.client.logout()
         self.assertEqual(self.client.get(self.url).status_code, 401)
@@ -272,7 +276,7 @@ class JournalExportTests(ExportTestCase):
     url = '/api/audit/export/'
 
     def test_le_journal_s_exporte_avec_ses_filtres_et_l_export_est_note(self):
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         self.client.post(f'/api/members/{self.awa_member.public_id}/status/', {'status': 'suspendu', 'reason': 'Motif.'}, content_type=JSON)
         self.client.get('/api/members/export/')
         self.client.force_login(self.developer)

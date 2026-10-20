@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { readProblem } from '../core/api-problem';
+import { AuthService } from '../core/auth.service';
 import { InvitationService } from '../core/invitation.service';
 import { TerritoryNode, TerritoryService, regionsOf } from '../core/territories.service';
 
@@ -41,6 +42,9 @@ import { TerritoryNode, TerritoryService, regionsOf } from '../core/territories.
           <select name="role" required>
             <option value="coordonnateur">Coordonnateur</option>
             <option value="fondateur">Membre fondateur</option>
+            @if (auth.isDeveloper()) {
+              <option value="gestionnaire">Gestionnaire des adhésions</option>
+            }
           </select>
         </label>
         <label
@@ -74,6 +78,7 @@ import { TerritoryNode, TerritoryService, regionsOf } from '../core/territories.
   `,
 })
 export class InviteForm implements OnInit {
+  protected readonly auth = inject(AuthService);
   private readonly invitations = inject(InvitationService);
   private readonly territories = inject(TerritoryService);
   protected readonly regions = signal<TerritoryNode[]>([]);
@@ -88,6 +93,11 @@ export class InviteForm implements OnInit {
     } catch (error) {
       this.error.set(readProblem(error).message);
     }
+  }
+
+  private roleOf(value: string): 'coordonnateur' | 'fondateur' | 'gestionnaire' {
+    if (value === 'fondateur') return 'fondateur';
+    return value === 'gestionnaire' && this.auth.isDeveloper() ? 'gestionnaire' : 'coordonnateur';
   }
 
   protected async submit(event: SubmitEvent): Promise<void> {
@@ -105,7 +115,7 @@ export class InviteForm implements OnInit {
         email: String(data.get('email') ?? '').trim(),
         first_name: String(data.get('first_name') ?? '').trim(),
         last_name: String(data.get('last_name') ?? '').trim(),
-        role: String(data.get('role')) === 'fondateur' ? 'fondateur' : 'coordonnateur',
+        role: this.roleOf(String(data.get('role'))),
         territory: territory ? Number(territory) : null,
       });
       this.sentTo.set(invited.email);

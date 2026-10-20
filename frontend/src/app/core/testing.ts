@@ -57,3 +57,14 @@ export const TEST_DEVELOPER: CurrentUser = {
 };
 
 export const UNAUTHORIZED = { status: 401, statusText: 'Unauthorized' };
+
+/** Gestionnaire des adhésions : seul rôle qui décide des demandes, des statuts et des suppressions. */
+export const TEST_MANAGER: CurrentUser = {
+  ...TEST_FOUNDER,
+  id: 5,
+  email: 'gestionnaire@example.org',
+  first_name: 'Awa',
+  last_name: 'Kane',
+  role: 'gestionnaire',
+  role_label: 'Gestionnaire des adhésions',
+};

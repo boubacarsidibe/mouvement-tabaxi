@@ -8,7 +8,8 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from accounts.models import shown_author
-from accounts.permissions import IsFounder
+from accounts.permissions import IsAccountManager, IsBureau
+from territories.scope import scope_queryset
 from audit.exports import export_list
 from core.mail import EmailNotSent
 
@@ -34,6 +35,11 @@ def founders_queryset():
     return Application.objects.select_related('territory__parent__parent', 'decided_by')
 
 
+def readable_applications(user):
+    """Demandes que la personne connectée peut consulter : toutes pour qui voit tout, sinon celles de sa zone."""
+    return scope_queryset(founders_queryset(), user, 'territory')
+
+
 class ApplicationListCreateView(generics.ListCreateAPIView):
     """Dépôt public d'une demande (POST) ; liste des demandes pour les fondateurs (GET).
 
@@ -47,7 +53,7 @@ class ApplicationListCreateView(generics.ListCreateAPIView):
     def get_permissions(self):
         if self.request.method == 'POST':
             return [AllowAny()]
-        return [IsFounder()]
+        return [IsBureau()]
 
     def get_throttles(self):
         if self.request.method == 'POST':
@@ -60,7 +66,7 @@ class ApplicationListCreateView(generics.ListCreateAPIView):
         return ApplicationSerializer
 
     def get_queryset(self):
-        return filter_applications(founders_queryset(), self.request.query_params)
+        return filter_applications(readable_applications(self.request.user), self.request.query_params)
 
     def perform_create(self, serializer):
         try:
@@ -76,11 +82,11 @@ class ApplicationExportView(APIView):
     La motivation et les notes, données sensibles, ne sont pas exportées.
     """
 
-    permission_classes = [IsFounder]
+    permission_classes = [IsBureau]
 
     def get(self, request):
         params = request.query_params
-        applications = filter_applications(founders_queryset(), params)
+        applications = filter_applications(readable_applications(request.user), params)
         rows = (
             (
                 application.reference,
@@ -112,19 +118,19 @@ class ApplicationExportView(APIView):
 
 
 class ApplicationDetailView(generics.RetrieveAPIView):
-    permission_classes = [IsFounder]
+    permission_classes = [IsBureau]
     lookup_field = 'public_id'
     lookup_url_kwarg = 'pk'
     serializer_class = ApplicationSerializer
 
     def get_queryset(self):
-        return founders_queryset()
+        return readable_applications(self.request.user)
 
 
 class DecisionView(APIView):
-    """Base des décisions : la demande doit attendre, et le courriel doit partir."""
+    """Base des décisions : la demande doit attendre, et le courriel doit partir. Gestionnaires seulement."""
 
-    permission_classes = [IsFounder]
+    permission_classes = [IsAccountManager]
     email_not_sent_detail = (
         "Le courriel n'a pas pu être envoyé : la décision n'est pas enregistrée et la demande "
         'reste « À examiner ». Réessayez dans quelques minutes.'

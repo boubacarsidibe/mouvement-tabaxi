@@ -70,8 +70,8 @@ export const routes: Routes = [
   member('membre/activites/:id', 'activity', 'Activité — TABAXI'),
 
   bureau('bureau', 'dashboard', 'Tableau de bord — TABAXI'),
-  bureau('bureau/demandes', 'requests', 'Demandes d’adhésion — TABAXI', 'founders'),
-  bureau('bureau/demandes/:id', 'request-detail', 'Examiner la demande — TABAXI', 'founders'),
+  bureau('bureau/demandes', 'requests', 'Demandes d’adhésion — TABAXI'),
+  bureau('bureau/demandes/:id', 'request-detail', 'Demande d’adhésion — TABAXI'),
   bureau('bureau/membres', 'members', 'Base des membres — TABAXI'),
   bureau('bureau/membres/:id', 'member-detail', 'Fiche membre — TABAXI'),
   bureau('bureau/programmes', 'programs', 'Programmes — TABAXI'),

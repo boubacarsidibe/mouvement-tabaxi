@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { AuthService } from '../core/auth.service';
-import { TEST_COORDINATOR, TEST_FOUNDER } from '../core/testing';
+import { TEST_COORDINATOR, TEST_FOUNDER, TEST_MANAGER } from '../core/testing';
 import { MemberDetail, MembersList } from './members-base';
 
 const TERRITORY = { id: 4, name: 'Pikine', kind: 'commune', kind_label: 'Commune', path: 'Sénégal › Dakar › Pikine' };
@@ -505,6 +505,30 @@ describe('Fiche d’un membre', () => {
     expect(button('Suspendre')).toBeUndefined();
     expect(button('Radier')).toBeUndefined();
     expect(root.textContent).not.toContain('Historique du statut');
+  });
+
+  it('un gestionnaire supprime un compte avec un motif', async () => {
+    await open(TEST_MANAGER, { ...RECORD, can_erase: true });
+    button('Supprimer le compte')!.click();
+    await settle();
+    button('Supprimer définitivement')!.click();
+    await settle();
+    expect(root.textContent).toContain('Indiquez le motif de la suppression.');
+    const reason = root.querySelector('textarea[name="erase_reason"]') as HTMLTextAreaElement;
+    reason.value = 'Demande écrite de la personne.';
+    reason.dispatchEvent(new Event('input'));
+    button('Supprimer définitivement')!.click();
+    const request = http.expectOne('/api/members/6f1c2a7e-3b9d-4c51-9a8e-2d4f0b7c1e93/erase/');
+    expect(request.request.body).toEqual({ reason: 'Demande écrite de la personne.' });
+    request.flush({ ...RECORD, first_name: 'Compte', last_name: 'supprimé', can_erase: false, status: 'radie', status_label: 'Radié' });
+    await settle();
+    expect(root.textContent).toContain('Le compte a été supprimé');
+    expect(button('Supprimer le compte')).toBeUndefined();
+  });
+
+  it('ne propose pas la suppression quand le serveur ne l’autorise pas', async () => {
+    await open(TEST_FOUNDER, { ...RECORD, can_change_status: false, can_erase: false });
+    expect(button('Supprimer le compte')).toBeUndefined();
   });
 
   it('ne propose pas de révoquer un autre membre fondateur, et explique pourquoi', async () => {

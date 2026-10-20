@@ -10,6 +10,7 @@ from territories.serializers import TerritorySummarySerializer
 
 from .models import Member, MemberStatusChange
 from .photos import prepare_photo
+from .erasure import can_erase
 from .status import can_change_status
 
 PHONE_FORMAT = RegexValidator(
@@ -218,16 +219,21 @@ class MemberDetailSerializer(MemberListSerializer):
     photo_url = serializers.SerializerMethodField()
     status_history = serializers.SerializerMethodField()
     can_change_status = serializers.SerializerMethodField()
+    can_erase = serializers.SerializerMethodField()
 
     class Meta(MemberListSerializer.Meta):
         fields = MemberListSerializer.Meta.fields + (
-            'phone', 'address', 'photo_url', 'status_history', 'can_change_status'
+            'phone', 'address', 'photo_url', 'status_history', 'can_change_status', 'can_erase'
         )
         read_only_fields = fields
 
     def get_can_change_status(self, member):
         request = self.context.get('request')
         return request is not None and can_change_status(request.user, member)
+
+    def get_can_erase(self, member):
+        request = self.context.get('request')
+        return request is not None and can_erase(request.user, member)
 
     def get_photo_url(self, member):
         return f'/api/members/{member.public_id}/photo/' if member.photo else None
@@ -263,3 +269,9 @@ class StatusChangeSerializer(serializers.Serializer):
         if required and not data['reason']:
             raise serializers.ValidationError({'reason': [required]})
         return data
+
+
+class ErasureSerializer(serializers.Serializer):
+    """Suppression d'un compte : le motif est obligatoire et gardé au journal."""
+
+    reason = serializers.CharField(label='motif', max_length=500, trim_whitespace=True)

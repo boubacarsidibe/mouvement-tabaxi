@@ -26,6 +26,9 @@ class DeveloperTestCase(TestCase):
         cls.founder = User.objects.create_user(
             'fondateur@example.org', PASSWORD, first_name='Ibrahima', last_name='Sow', role=User.Role.FONDATEUR
         )
+        cls.manager = User.objects.create_user(
+            'gestionnaire@example.org', PASSWORD, first_name='Awa', last_name='Kane', role=User.Role.GESTIONNAIRE
+        )
         cls.developer = User.objects.create_user(
             'dev@example.org', PASSWORD, first_name='Boubacar', last_name='Sidibe',
             role=User.Role.FONDATEUR, is_developer=True,
@@ -101,12 +104,12 @@ class HiddenAuthorTests(DeveloperTestCase):
         self.client.force_login(self.founder)
         self.assertIsNone(self.client.get(f'/api/applications/{application.public_id}/').json()['decided_by'])
 
-    def test_decision_d_un_fondateur_toujours_signee(self):
+    def test_decision_d_un_gestionnaire_toujours_signee(self):
         application = make_application(self.podor)
-        self.client.force_login(self.founder)
+        self.client.force_login(self.manager)
         self.client.post(f'/api/applications/{application.public_id}/reject/', {'reason': 'Motif'}, content_type=JSON)
         data = self.client.get(f'/api/applications/{application.public_id}/').json()
-        self.assertEqual(data['decided_by']['email'], 'fondateur@example.org')
+        self.assertEqual(data['decided_by']['email'], 'gestionnaire@example.org')
 
 
 class DeveloperAccountTests(DeveloperTestCase):
