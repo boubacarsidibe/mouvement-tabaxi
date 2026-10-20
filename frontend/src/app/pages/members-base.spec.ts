@@ -630,6 +630,68 @@ describe('Fiche d’un membre', () => {
     expect(root.textContent).toContain('Présent');
   });
 
+  describe('téléchargement de la carte et de la photo (développeur)', () => {
+    const FILE = {
+      account: {
+        is_active: true,
+        role: 'membre',
+        role_label: 'Membre simple',
+        is_manager: false,
+        is_developer: false,
+        territory_path: null,
+        date_joined: '2026-03-12T10:00:00Z',
+        last_login: null,
+        has_password: true,
+      },
+      rules_accepted_at: null,
+      file_created_at: '2026-03-12T10:05:00Z',
+      application: null,
+      activities: [],
+    };
+    const PHOTO = '/api/members/6f1c2a7e-3b9d-4c51-9a8e-2d4f0b7c1e93/photo/';
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    it('télécharge la photo telle qu’elle est enregistrée', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true, blob: () => Promise.resolve(new Blob(['x'], { type: 'image/jpeg' })) });
+      vi.stubGlobal('fetch', fetchMock);
+      vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:essai', revokeObjectURL: () => undefined }));
+      const names: string[] = [];
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+        names.push(this.download);
+      });
+      await open(TEST_DEVELOPER, { ...RECORD, photo_url: PHOTO, developer_file: FILE });
+      button('Télécharger la photo')!.click();
+      await settle();
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(fetchMock).toHaveBeenCalledWith(PHOTO, { credentials: 'same-origin' });
+      expect(names).toEqual(['photo-TBX-2026-00012.jpg']);
+    });
+
+    it('affiche une erreur quand la photo ne se télécharge pas', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
+      await open(TEST_DEVELOPER, { ...RECORD, photo_url: PHOTO, developer_file: FILE });
+      button('Télécharger la photo')!.click();
+      await settle();
+      await new Promise((resolve) => setTimeout(resolve));
+      await settle();
+      expect(root.textContent).toContain('La photo n’a pas pu être téléchargée');
+    });
+
+    it('propose la carte ; sans dessin possible, l’erreur est expliquée', async () => {
+      await open(TEST_DEVELOPER, { ...RECORD, photo_url: null, developer_file: FILE });
+      expect(button('Télécharger la photo')).toBeUndefined();
+      button('Télécharger la carte')!.click();
+      await settle();
+      await new Promise((resolve) => setTimeout(resolve));
+      await settle();
+      expect(root.textContent).toContain('La carte n’a pas pu être téléchargée');
+    });
+  });
+
   it('personne d’autre n’a le dossier complet', async () => {
     await open(TEST_FOUNDER, { ...RECORD, developer_file: null });
     expect(root.textContent).not.toContain('Dossier complet');
