@@ -47,7 +47,7 @@ class PendingTestCase(TestCase):
 
 class PendingListTests(PendingTestCase):
     def test_un_fondateur_voit_les_invitations_en_attente(self):
-        response = self.get(self.founder)
+        response = self.get(self.developer)
         self.assertEqual(response.status_code, 200)
         rows = response.json()
         self.assertEqual([row['email'] for row in rows], ['erreur@gmal.com'])
@@ -56,15 +56,13 @@ class PendingListTests(PendingTestCase):
         self.assertEqual(row['id'], self.typo_link.token_digest[:24])
 
     def test_l_identifiant_ne_donne_pas_le_jeton(self):
-        row = self.get(self.founder).json()[0]
+        row = self.get(self.developer).json()[0]
         self.assertNotIn('token', ' '.join(row))
         self.assertEqual(len(row['id']), 24)
 
-    def test_le_developpeur_aussi(self):
+    def test_le_developpeur_seul_voit_les_invitations_en_attente(self):
         self.assertEqual(self.get(self.developer).status_code, 200)
-
-    def test_coordonnateurs_membres_et_visiteurs_sont_refuses(self):
-        for user in (self.coordinator, self.member):
+        for user in (self.founder, self.coordinator, self.member):
             self.assertEqual(self.get(user).status_code, 403, user.email)
         self.client.logout()
         self.assertEqual(self.client.get(URL).status_code, 401)
@@ -78,31 +76,31 @@ class PendingListTests(PendingTestCase):
         with_member = User.objects.create_user('dossier@example.org', None, role='coordonnateur', territory=self.dakar)
         InvitationLink.issue(with_member, self.founder)
         Member.objects.create(user=with_member)
-        emails = [row['email'] for row in self.get(self.founder).json()]
+        emails = [row['email'] for row in self.get(self.developer).json()]
         self.assertEqual(emails, ['erreur@gmal.com'])
 
     def test_une_invitation_expiree_reste_listee_comme_expiree(self):
         InvitationLink.objects.filter(pk=self.typo_link.pk).update(expires_at=timezone.now() - timedelta(days=1))
-        row = self.get(self.founder).json()[0]
+        row = self.get(self.developer).json()[0]
         self.assertTrue(row['expired'])
 
     def test_une_invitation_du_developpeur_n_affiche_pas_son_nom(self):
         other = User.objects.create_user('autre@gmal.com', None, role='coordonnateur', territory=self.dakar)
         InvitationLink.issue(other, self.developer)
-        rows = {row['email']: row for row in self.get(self.founder).json()}
+        rows = {row['email']: row for row in self.get(self.developer).json()}
         self.assertIsNone(rows['autre@gmal.com']['invited_by'])
 
 
 class CancelTests(PendingTestCase):
     def test_annuler_supprime_le_compte_vide(self):
-        response = self.cancel(self.founder, self.typo_link.token_digest[:24])
+        response = self.cancel(self.developer, self.typo_link.token_digest[:24])
         self.assertEqual(response.status_code, 204, response.content)
         self.assertFalse(User.objects.filter(email='erreur@gmal.com').exists())
         self.assertFalse(InvitationLink.objects.filter(pk=self.typo_link.pk).exists())
 
     def test_l_adresse_est_libre_pour_une_nouvelle_invitation(self):
-        self.cancel(self.founder, self.typo_link.token_digest[:24])
-        self.client.force_login(self.founder)
+        self.cancel(self.developer, self.typo_link.token_digest[:24])
+        self.client.force_login(self.developer)
         payload = {'email': 'erreur@gmal.com', 'first_name': 'Babacar', 'last_name': 'Diouf', 'role': 'fondateur', 'territory': None}
         response = self.client.post('/api/auth/invitations/', payload, content_type=JSON)
         self.assertEqual(response.status_code, 201, response.content)
@@ -110,18 +108,18 @@ class CancelTests(PendingTestCase):
 
     def test_l_ancien_lien_ne_fonctionne_plus(self):
         # Le jeton lui-même n'est pas conservé : on vérifie qu'il n'existe plus aucune invitation pour ce compte.
-        self.cancel(self.founder, self.typo_link.token_digest[:24])
+        self.cancel(self.developer, self.typo_link.token_digest[:24])
         self.assertEqual(InvitationLink.objects.count(), 0)
 
     def test_l_annulation_est_inscrite_au_journal(self):
-        self.cancel(self.founder, self.typo_link.token_digest[:24])
+        self.cancel(self.developer, self.typo_link.token_digest[:24])
         entry = AuditEntry.objects.get(action=AuditEntry.Action.INVITATION_CANCELLED)
-        self.assertEqual((entry.actor, entry.subject), (self.founder, 'Babacar Diouf'))
+        self.assertEqual((entry.actor, entry.subject), (self.developer, 'Babacar Diouf'))
         self.assertEqual(entry.details['email'], 'erreur@gmal.com')
 
-    def test_seuls_les_fondateurs_et_le_developpeur_annulent(self):
+    def test_seul_le_developpeur_annule(self):
         ref = self.typo_link.token_digest[:24]
-        for user in (self.coordinator, self.member):
+        for user in (self.founder, self.coordinator, self.member):
             self.assertEqual(self.cancel(user, ref).status_code, 403, user.email)
         self.client.logout()
         self.assertEqual(
@@ -131,7 +129,7 @@ class CancelTests(PendingTestCase):
         self.assertEqual(self.cancel(self.developer, ref).status_code, 204)
 
     def test_une_reference_inconnue_est_introuvable(self):
-        response = self.cancel(self.founder, 'x' * 24)
+        response = self.cancel(self.developer, 'x' * 24)
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.json()['code'], 'unknown_invitation')
 
@@ -139,24 +137,24 @@ class CancelTests(PendingTestCase):
         used = User.objects.create_user('utilise@example.org', None, role='coordonnateur', territory=self.dakar)
         link, _ = InvitationLink.issue(used, self.founder)
         User.objects.filter(pk=used.pk).update(last_login=timezone.now())
-        self.assertEqual(self.cancel(self.founder, link.token_digest[:24]).status_code, 404)
+        self.assertEqual(self.cancel(self.developer, link.token_digest[:24]).status_code, 404)
         self.assertTrue(User.objects.filter(email='utilise@example.org').exists())
 
     def test_on_ne_supprime_pas_un_compte_avec_dossier_de_membre(self):
         with_member = User.objects.create_user('dossier@example.org', None, role='coordonnateur', territory=self.dakar)
         link, _ = InvitationLink.issue(with_member, self.founder)
         Member.objects.create(user=with_member)
-        self.assertEqual(self.cancel(self.founder, link.token_digest[:24]).status_code, 404)
+        self.assertEqual(self.cancel(self.developer, link.token_digest[:24]).status_code, 404)
         self.assertTrue(User.objects.filter(email='dossier@example.org').exists())
 
     def test_deux_annulations_de_suite(self):
         ref = self.typo_link.token_digest[:24]
-        self.assertEqual(self.cancel(self.founder, ref).status_code, 204)
-        self.assertEqual(self.cancel(self.founder, ref).status_code, 404)
+        self.assertEqual(self.cancel(self.developer, ref).status_code, 204)
+        self.assertEqual(self.cancel(self.developer, ref).status_code, 404)
         self.assertEqual(AuditEntry.objects.filter(action=AuditEntry.Action.INVITATION_CANCELLED).count(), 1)
 
     def test_le_module_ne_touche_pas_aux_comptes_du_bureau_marques(self):
         manager = User.objects.create_user('gest@example.org', None, role='coordonnateur', territory=self.dakar, is_manager=True)
         link, _ = InvitationLink.issue(manager, self.founder)
-        self.assertEqual(self.cancel(self.founder, link.token_digest[:24]).status_code, 404)
+        self.assertEqual(self.cancel(self.developer, link.token_digest[:24]).status_code, 404)
         self.assertEqual(pending.pending_users().filter(pk=manager.pk).count(), 0)

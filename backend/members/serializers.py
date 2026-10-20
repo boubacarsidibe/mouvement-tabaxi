@@ -201,6 +201,9 @@ class MemberListSerializer(serializers.ModelSerializer):
             for field in self.CONTACT_FIELDS:
                 if field in data:
                     data[field] = None
+        # Qui est gestionnaire ne regarde que le développeur, qui les choisit.
+        if request is None or not request.user.is_developer:
+            data['is_manager'] = False
         return data
 
 

@@ -154,8 +154,8 @@ class DecisionRightsTests(RightsTestCase):
             self.check('post', f'/api/members/{target.public_id}/manager/', {DEVELOPER}, {'manager': True})
 
     def test_invitations_en_attente(self):
-        self.check('get', '/api/auth/invitations/pending/', FOUNDERS)
-        self.check('post', f'/api/auth/invitations/{self.pending_link.token_digest[:24]}/cancel/', FOUNDERS)
+        self.check('get', '/api/auth/invitations/pending/', {DEVELOPER})
+        self.check('post', f'/api/auth/invitations/{self.pending_link.token_digest[:24]}/cancel/', {DEVELOPER})
 
     def test_journal_des_actions_reserve_au_developpeur(self):
         for url in ('/api/audit/', '/api/audit/actors/', '/api/audit/export/'):
@@ -321,6 +321,33 @@ class ConfidentialityTests(RightsTestCase):
         sheet = load_workbook(io.BytesIO(response.content)).active
         emails = {row[3] for row in sheet.iter_rows(min_row=2, values_only=True) if row[3]}
         self.assertEqual(emails <= {self.users[COORDINATOR].email}, True, emails)
+
+    def test_qui_est_gestionnaire_ne_se_voit_que_du_developpeur(self):
+        row = {'email': self.users[MANAGER].email}
+        for persona in (COORDINATOR, FOUNDER, MANAGER):
+            self.client.force_login(self.users[persona])
+            rows = self.client.get('/api/members/', {'role': 'coordonnateur,fondateur'}).json()['results']
+            self.assertTrue(rows)
+            self.assertTrue(all(item['is_manager'] is False for item in rows), persona)
+        self.client.force_login(self.users[DEVELOPER])
+        rows = self.client.get('/api/members/', {'role': 'coordonnateur,fondateur'}).json()['results']
+        flagged = {item['email'] for item in rows if item['is_manager']}
+        self.assertEqual(flagged, {row['email']})
+
+    def test_le_filtre_gestionnaire_n_est_pas_applique_aux_autres_profils(self):
+        params = {'role': 'coordonnateur,fondateur', 'manager': 'true'}
+        self.client.force_login(self.users[FOUNDER])
+        everyone = self.client.get('/api/members/', {'role': 'coordonnateur,fondateur'}).json()['count']
+        self.assertEqual(self.client.get('/api/members/', params).json()['count'], everyone)
+        self.client.force_login(self.users[DEVELOPER])
+        self.assertEqual(self.client.get('/api/members/', params).json()['count'], 1)
+
+    def test_la_fiche_ne_dit_pas_qui_est_gestionnaire(self):
+        url = f'/api/members/{self.members[MANAGER].public_id}/'
+        self.client.force_login(self.users[FOUNDER])
+        self.assertIs(self.client.get(url).json()['is_manager'], False)
+        self.client.force_login(self.users[DEVELOPER])
+        self.assertIs(self.client.get(url).json()['is_manager'], True)
 
     def test_la_marque_de_gestionnaire_et_de_developpeur_ne_se_donne_pas_dans_l_administration(self):
         from django.contrib.admin.sites import site

@@ -30,7 +30,7 @@ La marque « gestionnaire » s'ajoute au rôle, elle ne le remplace pas. Un gest
 | **Supprimer un compte** | non | non | non | non | **oui** (membres et coordonnateurs) | **oui** (tous) |
 | **Choisir les gestionnaires** | non | non | non | non | non | **oui** |
 | Inviter au bureau | non | non | non | oui | non | oui |
-| Voir et annuler les invitations en attente (compte jamais utilisé) | non | non | non | oui | non | oui |
+| Voir et annuler les invitations en attente (compte jamais utilisé) | non | non | non | non | non | **oui** |
 | Gérer les localités (ajouter, modifier, supprimer) | non | non | non | oui | non | oui |
 | Voir les localités | public | public | sa zone | toutes | sa zone | toutes |
 | Programmes et activités | non | ceux de son territoire | sa zone | tous | sa zone | tous |
@@ -51,7 +51,9 @@ Protections propres au compte d'un fondateur ou d'un gestionnaire : un gestionna
 | Bouton « Ajouter un gestionnaire » (Comptes d'accès) | développeur | `IsDeveloperAccount` : 403 sinon |
 | Boutons Accepter, Refuser, Renvoyer le lien | gestionnaires, développeur | `IsAccountManager` : 403 sinon |
 | Boutons Suspendre, Radier, Rendre actif, Supprimer le compte | gestionnaires, développeur (le serveur dit s'ils s'affichent : `can_change_status`, `can_erase`) | `IsAccountManager` et règles de cible |
-| Menu « Comptes d'accès », bouton Inviter, encadré « Invitations en attente » | fondateurs, développeur | `IsFounderOrDeveloper` : 403 sinon |
+| Menu « Comptes d'accès » et bouton Inviter | fondateurs, développeur | `IsFounderOrDeveloper` : 403 sinon |
+| Encadrés « Gestionnaires des adhésions » et « Invitations en attente » | développeur | `IsDeveloperAccount` : 403 sinon |
+| Qui est gestionnaire (badge, filtre) | développeur | le serveur envoie `is_manager` faux aux autres et ignore le filtre |
 | Ajouter, modifier, supprimer une localité | fondateurs | `FounderWrites` : 403 sinon |
 | Demandes d'adhésion en lecture | tout le bureau | `IsBureau` et périmètre |
 | Courriel d'un membre du bureau | fondateurs, gestionnaires, développeur | le serveur n'envoie pas la valeur aux autres (`null`) |

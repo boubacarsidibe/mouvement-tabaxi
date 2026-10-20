@@ -5284,6 +5284,58 @@ textarea[aria-invalid='true'] {
 .admin-panel .inline-success {
   margin: 14px 0 0;
 }
+/* Encadrés repliables : titre, compteur et flèche forment un seul bouton */
+.admin-panel-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.admin-panel-toggle:hover span:first-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.admin-panel-toggle .count {
+  min-width: 22px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--green-100);
+  color: var(--green-800);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}
+.admin-panel-toggle .chevron {
+  width: 9px;
+  height: 9px;
+  margin-top: -3px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 160ms ease;
+}
+.admin-panel-toggle[aria-expanded='true'] .chevron {
+  margin-top: 3px;
+  transform: rotate(225deg);
+}
+.admin-panel.is-collapsed {
+  padding-bottom: 20px;
+}
+.admin-panel.is-collapsed .admin-panel-head {
+  align-items: center;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.admin-panel.is-collapsed .admin-panel-text h2 {
+  margin: 0;
+}
 @media (max-width: 720px) {
   .admin-panel {
     padding: 18px 16px 4px;
@@ -5304,5 +5356,82 @@ textarea[aria-invalid='true'] {
   }
   .admin-search {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Mon profil : photo ou initiales, nom qui passe à la ligne, informations en deux colonnes */
+.profile-panel .profile-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 14px 0 12px;
+}
+.profile-panel .profile-head img,
+.profile-avatar {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  background: var(--green-800);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+}
+.profile-panel .profile-head h3 {
+  min-width: 0;
+  font-size: 18px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.profile-panel .profile-id {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+/* Informations en cartes : étiquette en petit, valeur en gras, deux par ligne quand la place le permet */
+.profile-panel dl.profile-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.profile-field {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f8faf8;
+}
+.profile-field.wide {
+  grid-column: 1 / -1;
+}
+.profile-panel .profile-field dt {
+  margin: 0 0 2px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.profile-panel .profile-field dd {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+@media (max-width: 340px) {
+  .profile-panel dl.profile-fields {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -115,8 +115,6 @@ import { TerritoriesManager } from './territories-bureau';
           @if (view === 'accounts') {
             @if (auth.isDeveloper()) {
               <app-managers-panel />
-            }
-            @if (auth.isFounder() || auth.isDeveloper()) {
               <app-pending-invitations />
             }
             <app-members-list kind="accounts" />

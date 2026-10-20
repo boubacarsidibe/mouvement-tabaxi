@@ -11,7 +11,7 @@ from core.mail import EmailNotSent
 
 from . import invitations, lockout, password_reset, pending
 from .models import User
-from .permissions import IsFounder, IsFounderOrDeveloper
+from .permissions import IsDeveloperAccount, IsFounder, IsFounderOrDeveloper
 from .serializers import (
     ForgotPasswordSerializer,
     InvitationDetailSerializer,
@@ -197,18 +197,18 @@ class InvitationCreateView(APIView):
 
 
 class PendingInvitationsView(APIView):
-    """Invitations au bureau que la personne n'a pas encore acceptées (fondateurs et développeur)."""
+    """Invitations au bureau que la personne n'a pas encore acceptées (développeur seul)."""
 
-    permission_classes = [IsFounderOrDeveloper]
+    permission_classes = [IsDeveloperAccount]
 
     def get(self, request):
         return Response([pending.describe(user, link) for user, link in pending.pending_invitations()])
 
 
 class InvitationCancelView(APIView):
-    """Annule une invitation en attente : le compte vide est supprimé, la personne peut être invitée de nouveau."""
+    """Annule une invitation en attente : le compte vide est supprimé, la personne peut être invitée de nouveau (développeur seul)."""
 
-    permission_classes = [IsFounderOrDeveloper]
+    permission_classes = [IsDeveloperAccount]
 
     def post(self, request, ref):
         try:

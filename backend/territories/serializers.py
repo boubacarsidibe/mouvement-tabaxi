@@ -54,6 +54,14 @@ class TerritoryUsageSerializer(ManagedTerritorySerializer):
             'deletable',
         )
 
+    def to_representation(self, territory):
+        data = super().to_representation(territory)
+        request = self.context.get('request')
+        # Les invitations en attente ne regardent que le développeur.
+        if request is None or not request.user.is_developer:
+            data['pending_invitations_count'] = 0
+        return data
+
     def get_deletable(self, territory):
         return not any(
             getattr(territory, name)

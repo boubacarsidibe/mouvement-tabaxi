@@ -3,28 +3,46 @@ import { FormsModule } from '@angular/forms';
 import { readProblem } from '../core/api-problem';
 import { AuthService } from '../core/auth.service';
 import { ListedMember, MembersService } from '../core/members.service';
+import { readOpen, saveOpen } from '../shared/panel-state';
 import { UiIcon } from '../shared/ui-icon';
 
 const BUREAU = 'coordonnateur,fondateur';
+const STATE_KEY = 'gestionnaires';
 
 /**
  * Gestionnaires des adhésions : réservé au développeur. Il choisit, parmi les coordonnateurs et les
  * fondateurs déjà inscrits, ceux qui décident des demandes, suspendent, radient et suppriment des comptes.
  * La personne garde son rôle : la marque s'ajoute, elle ne le remplace pas.
+ * L'encadré se replie : seul son titre, son compteur et son bouton restent visibles.
  */
 @Component({
   selector: 'app-managers-panel',
   imports: [FormsModule, UiIcon],
   template: `
-    <section class="panel admin-panel" aria-labelledby="managers-title">
+    <section class="panel admin-panel" [class.is-collapsed]="!open()" aria-labelledby="managers-title">
       <header class="admin-panel-head">
         <span class="admin-panel-icon" aria-hidden="true"><ui-icon name="key" /></span>
         <div class="admin-panel-text">
-          <h2 id="managers-title">Gestionnaires des adhésions</h2>
-          <p>
-            Seuls les gestionnaires acceptent ou refusent les demandes, suspendent, radient et suppriment des
-            comptes. Les autres coordonnateurs et fondateurs consultent seulement.
-          </p>
+          <h2 id="managers-title">
+            <button
+              class="admin-panel-toggle"
+              type="button"
+              [attr.aria-expanded]="open()"
+              aria-controls="managers-body"
+              (click)="toggle()"
+            >
+              <span>Gestionnaires des adhésions</span>
+              <span class="count">{{ managers().length }}</span>
+              <span class="chevron" aria-hidden="true"></span>
+              <span class="sr-only">{{ open() ? 'Replier' : 'Déplier' }}</span>
+            </button>
+          </h2>
+          @if (open()) {
+            <p>
+              Seuls les gestionnaires acceptent ou refusent les demandes, suspendent, radient et suppriment des
+              comptes. Les autres coordonnateurs et fondateurs consultent seulement.
+            </p>
+          }
         </div>
         @if (!adding()) {
           <button class="btn btn-green admin-panel-action" type="button" (click)="startAdding()">
@@ -40,85 +58,88 @@ const BUREAU = 'coordonnateur,fondateur';
         <p class="inline-success" role="status">✓ {{ done() }}</p>
       }
 
-      @if (adding()) {
-        <div class="admin-panel-section admin-panel-add">
-          <h3 class="section-label">Choisir un gestionnaire</h3>
-          <form class="admin-search" (submit)="search($event)">
-            <label
-              ><span>Chercher un coordonnateur ou un fondateur</span>
-              <input
-                name="query"
-                type="search"
-                placeholder="Nom, courriel ou numéro"
-                [ngModel]="query()"
-                (ngModelChange)="query.set($event)"
-              />
-            </label>
-            <button class="btn btn-outline" type="submit" [disabled]="busy()">Rechercher</button>
-            <button class="btn" type="button" (click)="stopAdding()">Fermer</button>
-          </form>
-          <ul class="people-list">
-            @for (candidate of candidates(); track candidate.id) {
-              <li class="person-row">
-                <span class="person-avatar" aria-hidden="true">{{ initials(candidate) }}</span>
-                <div class="person-main">
-                  <strong>{{ candidate.first_name }} {{ candidate.last_name }}</strong>
-                  <small>{{ candidate.email }}</small>
-                  <span class="person-chips"
-                    ><span class="chip">{{ candidate.role_label }}</span
-                    >@if (candidate.territory) {
-                      <span class="chip chip-soft">{{ candidate.territory.name }}</span>
-                    }</span
-                  >
-                </div>
-                <button class="btn btn-green" type="button" [disabled]="busy()" (click)="add(candidate)">
-                  Choisir
-                </button>
-              </li>
-            } @empty {
-              <li class="empty-state">
-                Aucun compte trouvé. Seuls les coordonnateurs et fondateurs actifs peuvent être choisis.
-              </li>
-            }
-          </ul>
+      @if (open()) {
+        <div id="managers-body">
+          @if (adding()) {
+            <div class="admin-panel-section admin-panel-add">
+              <h3 class="section-label">Choisir un gestionnaire</h3>
+              <form class="admin-search" (submit)="search($event)">
+                <label
+                  ><span>Chercher un coordonnateur ou un fondateur</span>
+                  <input
+                    name="query"
+                    type="search"
+                    placeholder="Nom, courriel ou numéro"
+                    [ngModel]="query()"
+                    (ngModelChange)="query.set($event)"
+                  />
+                </label>
+                <button class="btn btn-outline" type="submit" [disabled]="busy()">Rechercher</button>
+                <button class="btn" type="button" (click)="stopAdding()">Fermer</button>
+              </form>
+              <ul class="people-list">
+                @for (candidate of candidates(); track candidate.id) {
+                  <li class="person-row">
+                    <span class="person-avatar" aria-hidden="true">{{ initials(candidate) }}</span>
+                    <div class="person-main">
+                      <strong>{{ candidate.first_name }} {{ candidate.last_name }}</strong>
+                      <small>{{ candidate.email }}</small>
+                      <span class="person-chips"
+                        ><span class="chip">{{ candidate.role_label }}</span
+                        >@if (candidate.territory) {
+                          <span class="chip chip-soft">{{ candidate.territory.name }}</span>
+                        }</span
+                      >
+                    </div>
+                    <button class="btn btn-green" type="button" [disabled]="busy()" (click)="add(candidate)">
+                      Choisir
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="empty-state">
+                    Aucun compte trouvé. Seuls les coordonnateurs et fondateurs actifs peuvent être choisis.
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+
+          <div class="admin-panel-section">
+            <h3 class="section-label">Gestionnaires actuels</h3>
+            <ul class="people-list">
+              @for (manager of managers(); track manager.id) {
+                <li class="person-row">
+                  <span class="person-avatar" aria-hidden="true">{{ initials(manager) }}</span>
+                  <div class="person-main">
+                    <strong>{{ manager.first_name }} {{ manager.last_name }}</strong>
+                    <small>{{ manager.email }}</small>
+                    <span class="person-chips"
+                      ><span class="chip">{{ manager.role_label }}</span
+                      >@if (manager.territory) {
+                        <span class="chip chip-soft">{{ manager.territory.name }}</span>
+                      }</span
+                    >
+                  </div>
+                  <button class="btn btn-danger-outline" type="button" [disabled]="busy()" (click)="remove(manager)">
+                    Retirer
+                  </button>
+                </li>
+              } @empty {
+                <li class="empty-state">
+                  Aucun gestionnaire pour le moment : seul le développeur décide des demandes.
+                </li>
+              }
+            </ul>
+          </div>
         </div>
       }
-
-      <div class="admin-panel-section">
-        <h3 class="section-label">
-          Gestionnaires actuels <span class="count">{{ managers().length }}</span>
-        </h3>
-        <ul class="people-list">
-          @for (manager of managers(); track manager.id) {
-            <li class="person-row">
-              <span class="person-avatar" aria-hidden="true">{{ initials(manager) }}</span>
-              <div class="person-main">
-                <strong>{{ manager.first_name }} {{ manager.last_name }}</strong>
-                <small>{{ manager.email }}</small>
-                <span class="person-chips"
-                  ><span class="chip">{{ manager.role_label }}</span
-                  >@if (manager.territory) {
-                    <span class="chip chip-soft">{{ manager.territory.name }}</span>
-                  }</span
-                >
-              </div>
-              <button class="btn btn-danger-outline" type="button" [disabled]="busy()" (click)="remove(manager)">
-                Retirer
-              </button>
-            </li>
-          } @empty {
-            <li class="empty-state">
-              Aucun gestionnaire pour le moment : seul le développeur décide des demandes.
-            </li>
-          }
-        </ul>
-      </div>
     </section>
   `,
 })
 export class ManagersPanel implements OnInit {
   private readonly members = inject(MembersService);
   private readonly auth = inject(AuthService);
+  protected readonly open = signal(readOpen(STATE_KEY));
   protected readonly managers = signal<ListedMember[]>([]);
   protected readonly candidates = signal<ListedMember[]>([]);
   protected readonly adding = signal(false);
@@ -129,6 +150,15 @@ export class ManagersPanel implements OnInit {
 
   async ngOnInit() {
     await this.loadManagers();
+  }
+
+  protected toggle() {
+    this.setOpen(!this.open());
+  }
+
+  private setOpen(open: boolean) {
+    this.open.set(open);
+    saveOpen(STATE_KEY, open);
   }
 
   protected initials(person: ListedMember): string {
@@ -147,6 +177,7 @@ export class ManagersPanel implements OnInit {
     this.error.set('');
     this.done.set('');
     this.adding.set(true);
+    this.setOpen(true);
     await this.loadCandidates();
   }
 

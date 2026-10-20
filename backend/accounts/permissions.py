@@ -24,9 +24,9 @@ class IsDeveloper(BasePermission):
 
 
 class IsDeveloperAccount(BasePermission):
-    """Réservé au développeur : choix des gestionnaires des adhésions."""
+    """Réservé au développeur : choix des gestionnaires des adhésions, invitations en attente."""
 
-    message = 'Seul le développeur de la plateforme choisit les gestionnaires des adhésions.'
+    message = 'Cette fonction est réservée au développeur de la plateforme.'
 
     def has_permission(self, request, view):
         user = request.user

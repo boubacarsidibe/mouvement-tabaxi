@@ -16,7 +16,7 @@ from audit.exports import export_list
 from audit.models import AuditEntry
 from audit.services import person_name, record
 
-from .filters import describe_filters, filter_members, order_members, read_roles, scoped_members
+from .filters import describe_filters, filter_members, order_members, read_roles, scoped_members, visible_params
 from .erasure import ErasureRefused, erase_account
 from .managers import ManagerRefused, set_manager
 from .privacy import can_see_contact
@@ -146,7 +146,7 @@ class MemberListView(generics.ListAPIView):
     pagination_class = MemberPagination
 
     def get_queryset(self):
-        params = self.request.query_params
+        params = visible_params(self.request)
         queryset = filter_members(scoped_members(self.request.user), params)
         return order_members(queryset, params)
 
@@ -160,7 +160,7 @@ class MemberExportView(APIView):
     permission_classes = [IsBureau]
 
     def get(self, request):
-        params = request.query_params
+        params = visible_params(request)
         members = order_members(filter_members(scoped_members(request.user), params), params)
         is_members_base = User.Role.MEMBRE in read_roles(params)
         date_header = "Date d'adhésion" if is_members_base else "Date d'entrée"

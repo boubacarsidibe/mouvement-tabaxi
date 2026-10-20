@@ -44,6 +44,14 @@ def scoped_members(user):
     return queryset.filter(Q(user__territory__in=ids) | Q(user__role__in=BUREAU_ROLES))
 
 
+def visible_params(request):
+    """Paramètres de la requête, sans le filtre « gestionnaire » pour qui n'a pas à savoir qui l'est."""
+    params = request.query_params.copy()
+    if not request.user.is_developer:
+        params.pop('manager', None)
+    return params
+
+
 def read_roles(params):
     """Rôles demandés ; les membres simples si le paramètre est absent."""
     raw = params.get('role', '').strip() or User.Role.MEMBRE
