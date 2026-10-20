@@ -2,7 +2,7 @@ import { Component, ElementRef, Injector, OnInit, afterNextRender, computed, inj
 import { FormsModule } from '@angular/forms';
 import { readProblem } from '../core/api-problem';
 import { AuthService } from '../core/auth.service';
-import { ManagedTerritory, TerritoryService, TerritoryUsage } from '../core/territories.service';
+import { ManagedTerritory, TerritoryService, TerritorySummary, TerritoryUsage } from '../core/territories.service';
 import { UiIcon } from '../shared/ui-icon';
 
 type Kind = ManagedTerritory['kind'];
@@ -37,6 +37,9 @@ function folded(text: string): string {
       <div>
         <strong>{{ totals().coordinators }}</strong>
         <span>{{ totals().coordinators > 1 ? 'coordonnateurs' : 'coordonnateur' }}</span>
+        @if (pendingInvitations() > 0) {
+          <small>{{ pendingInvitations() }} invitation(s) en attente, non comptée(s)</small>
+        }
       </div>
       <div>
         <strong>{{ totals().members }}</strong>
@@ -159,7 +162,12 @@ function folded(text: string): string {
                 }
               </td>
               <td data-label="Type">{{ item.kind_label }}</td>
-              <td data-label="Coordonnateurs">{{ item.coordinators_count }}</td>
+              <td data-label="Coordonnateurs">
+                {{ item.coordinators_count }}
+                @if (item.pending_invitations_count) {
+                  <br /><small>+ {{ item.pending_invitations_count }} invitation(s) en attente</small>
+                }
+              </td>
               <td data-label="Membres">{{ item.members_count }}</td>
               <td data-label="Programmes">{{ item.programs_count }}</td>
               <td data-label="État">
@@ -240,7 +248,12 @@ export class TerritoriesManager implements OnInit {
   );
 
   /** Effectifs du périmètre : chaque personne est rattachée à une seule localité, la somme ne compte personne deux fois. */
+  protected readonly summary = signal<TerritorySummary | null>(null);
+  protected readonly pendingInvitations = computed(() => this.summary()?.pending_invitations ?? 0);
   protected readonly totals = computed(() => {
+    // Le serveur compte comme les bases (y compris les comptes sans localité) ; à défaut, la somme des lignes.
+    const summary = this.summary();
+    if (summary) return { members: summary.members, coordinators: summary.coordinators };
     const rows = this.territories();
     return {
       members: rows.reduce((sum, row) => sum + row.members_count, 0),
@@ -352,7 +365,12 @@ export class TerritoriesManager implements OnInit {
   private async load(): Promise<void> {
     this.loading.set(true);
     try {
-      this.territories.set(await this.service.usage());
+      const [rows, summary] = await Promise.all([
+        this.service.usage(),
+        this.service.summary().catch(() => null),
+      ]);
+      this.territories.set(rows);
+      this.summary.set(summary);
       this.error.set('');
     } catch (error) {
       this.error.set(readProblem(error).message);

@@ -4,6 +4,7 @@ import datetime
 
 from accounts.models import User
 from applications.tests.helpers import make_application
+from members.models import Member
 from programs.models import Program
 
 from .models import Territory
@@ -105,6 +106,9 @@ class TerritoryManagementTests(ScopeTestCase):
         self.assertEqual(self.client.delete(f'{URL}{commune.pk}/').status_code, 409)
 
     def test_liste_avec_le_contenu_de_chaque_territoire(self):
+        # Les personnes de Pikine ont un dossier de membre (invitation acceptée, inscription finalisée).
+        for user in User.objects.filter(territory=self.pikine):
+            Member.objects.create(user=user)
         data = {t['id']: t for t in self.client.get(URL).json()}
         pikine = data[self.pikine.pk]
         # Le membre simple et le coordonnateur de Pikine y sont rattachés, comptés à part.
@@ -116,7 +120,8 @@ class TerritoryManagementTests(ScopeTestCase):
         """Plusieurs membres, programmes et demandes sur un même territoire : chacun compté une fois."""
         commune = Territory.objects.create(name='Peuplée', kind='commune', parent=self.region_thies)
         for index in range(3):
-            User.objects.create_user(f'm{index}@example.org', PASSWORD, role=User.Role.MEMBRE, territory=commune)
+            user = User.objects.create_user(f'm{index}@example.org', PASSWORD, role=User.Role.MEMBRE, territory=commune)
+            Member.objects.create(user=user)
             make_application(commune, email=f'candidat{index}@example.org')
         for index in range(2):
             Program.objects.create(

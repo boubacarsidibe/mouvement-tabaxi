@@ -81,7 +81,7 @@ describe('Gestionnaires des adhésions', () => {
     expect(root.textContent).toContain('Mamadou Diop');
     // Le développeur ne se propose pas lui-même.
     expect(root.textContent).not.toContain('Boubacar');
-    button('Choisir comme gestionnaire')!.click();
+    button('Choisir')!.click();
     const post = http.expectOne(`/api/members/${ROW.id}/manager/`);
     expect(post.request.body).toEqual({ manager: true });
     post.flush({ ...ROW, is_manager: true });
@@ -112,7 +112,7 @@ describe('Gestionnaires des adhésions', () => {
     button('Ajouter un gestionnaire')!.click();
     candidatesRequest().flush(PAGE([ROW]));
     await settle();
-    button('Choisir comme gestionnaire')!.click();
+    button('Choisir')!.click();
     http
       .expectOne(`/api/members/${ROW.id}/manager/`)
       .flush({ detail: 'Ce compte est désactivé.', code: 'inactive_account' }, { status: 400, statusText: 'Bad Request' });

@@ -23,10 +23,21 @@ export interface ManagedTerritory {
   is_active: boolean;
 }
 
+/** Effectifs de l'écran des localités, les mêmes que ceux des bases et du tableau de bord. */
+export interface TerritorySummary {
+  /** Membres du bureau actifs (coordonnateurs et fondateurs) qui ont accepté leur invitation. */
+  coordinators: number;
+  members: number;
+  /** Invitations au bureau pas encore acceptées (fondateurs seulement, sinon 0). */
+  pending_invitations: number;
+}
+
 /** Territoire du bureau avec ce qui y est rattaché directement : un territoire non vide ne se supprime pas. */
 export interface TerritoryUsage extends ManagedTerritory {
   members_count: number;
   coordinators_count: number;
+  /** Invitations au bureau pas encore acceptées dans cette localité. */
+  pending_invitations_count?: number;
   programs_count: number;
   applications_count: number;
   children_count: number;
@@ -56,6 +67,11 @@ export class TerritoryService {
   /** Territoires que la personne connectée peut gérer, en ordre d'arbre (un coordonnateur : le sien et ceux qui en dépendent). */
   managed(): Promise<ManagedTerritory[]> {
     return firstValueFrom(this.http.get<ManagedTerritory[]>(MANAGED));
+  }
+
+  /** Effectifs du périmètre : coordonnateurs et membres actifs, invitations en attente. */
+  summary(): Promise<TerritorySummary> {
+    return firstValueFrom(this.http.get<TerritorySummary>('/api/territories/summary/'));
   }
 
   /** Même liste, avec le nombre de membres, de programmes et de territoires rattachés à chacun. */

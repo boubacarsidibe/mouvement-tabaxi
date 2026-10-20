@@ -173,6 +173,7 @@ class ReadRightsTests(RightsTestCase):
         for url in (
             '/api/applications/', '/api/applications/export/', '/api/members/', '/api/members/export/',
             '/api/dashboard/', '/api/programs/', '/api/programs/export/', '/api/territories/managed/',
+            '/api/territories/summary/',
         ):
             self.check('get', url, BUREAU)
 

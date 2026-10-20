@@ -3,6 +3,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { readProblem } from '../core/api-problem';
 import { InvitationService, PendingInvitation } from '../core/invitation.service';
+import { UiIcon } from '../shared/ui-icon';
 
 /**
  * Invitations au bureau que la personne n'a pas encore acceptées. Une invitation envoyée à une mauvaise
@@ -11,18 +12,19 @@ import { InvitationService, PendingInvitation } from '../core/invitation.service
  */
 @Component({
   selector: 'app-pending-invitations',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, UiIcon],
   template: `
-    <section class="panel pending-panel">
-      <header class="panel-title">
-        <div>
-          <h2>Invitations en attente</h2>
+    <section class="panel admin-panel" aria-labelledby="pending-title">
+      <header class="admin-panel-head">
+        <span class="admin-panel-icon" aria-hidden="true"><ui-icon name="mail" /></span>
+        <div class="admin-panel-text">
+          <h2 id="pending-title">Invitations en attente</h2>
           <p>
             Personnes invitées au bureau qui n’ont pas encore choisi leur mot de passe. Annulez une invitation
             envoyée à une mauvaise adresse, puis invitez de nouveau la personne.
           </p>
         </div>
-        <a class="btn btn-outline" routerLink="/bureau/comptes/inviter">Inviter au bureau</a>
+        <a class="btn btn-outline admin-panel-action" routerLink="/bureau/comptes/inviter">Inviter au bureau</a>
       </header>
 
       @if (error()) {
@@ -32,43 +34,55 @@ import { InvitationService, PendingInvitation } from '../core/invitation.service
         <p class="inline-success" role="status">✓ {{ done() }}</p>
       }
 
-      @for (item of items(); track item.id) {
-        <div class="manager-row">
-          <span
-            ><strong>{{ item.first_name }} {{ item.last_name }}</strong
-            ><small
-              >{{ item.email }} · {{ item.role_label }}{{ item.territory ? ' · ' + item.territory : '' }}</small
-            ><small>
-              Envoyée le {{ item.created_at | date: 'dd/MM/yyyy' }}
-              @if (item.invited_by) {
-                par {{ item.invited_by }}
-              }
-              ·
-              @if (item.expired) {
-                <span class="badge danger">Expirée</span>
+      <div class="admin-panel-section">
+        <h3 class="section-label">
+          En attente <span class="count">{{ items().length }}</span>
+        </h3>
+        <ul class="people-list">
+          @for (item of items(); track item.id) {
+            <li class="person-row">
+              <span class="person-avatar" aria-hidden="true">{{ item.first_name.charAt(0) }}{{ item.last_name.charAt(0) }}</span>
+              <div class="person-main">
+                <strong>{{ item.first_name }} {{ item.last_name }}</strong>
+                <small>{{ item.email }}</small>
+                <span class="person-chips"
+                  ><span class="chip">{{ item.role_label }}</span
+                  >@if (item.territory) {
+                    <span class="chip chip-soft">{{ item.territory }}</span>
+                  }
+                  @if (item.expired) {
+                    <span class="chip chip-danger">Expirée</span>
+                  } @else {
+                    <span class="chip chip-ok">Valable jusqu’au {{ item.expires_at | date: 'dd/MM/yyyy' }}</span>
+                  }</span
+                >
+                <small class="person-note">
+                  Envoyée le {{ item.created_at | date: 'dd/MM/yyyy' }}
+                  @if (item.invited_by) {
+                    par {{ item.invited_by }}
+                  }
+                </small>
+              </div>
+              @if (confirming() === item.id) {
+                <span class="person-actions">
+                  <button class="btn btn-danger-outline" type="button" [disabled]="busy()" (click)="cancel(item)">
+                    Confirmer l’annulation
+                  </button>
+                  <button class="btn" type="button" (click)="confirming.set('')">Garder</button>
+                </span>
               } @else {
-                valable jusqu’au {{ item.expires_at | date: 'dd/MM/yyyy' }}
+                <button class="btn btn-danger-outline" type="button" (click)="ask(item)">
+                  Annuler l’invitation
+                </button>
               }
-            </small></span
-          >
-          @if (confirming() === item.id) {
-            <span class="manager-actions">
-              <button class="btn btn-danger-outline" type="button" [disabled]="busy()" (click)="cancel(item)">
-                Confirmer l’annulation
-              </button>
-              <button class="btn" type="button" (click)="confirming.set('')">Garder</button>
-            </span>
-          } @else {
-            <button class="btn btn-danger-outline" type="button" (click)="ask(item)">
-              Annuler l’invitation
-            </button>
+            </li>
+          } @empty {
+            @if (!loading()) {
+              <li class="empty-state">Aucune invitation en attente.</li>
+            }
           }
-        </div>
-      } @empty {
-        @if (!loading()) {
-          <p class="history-empty">Aucune invitation en attente.</p>
-        }
-      }
+        </ul>
+      </div>
     </section>
   `,
 })

@@ -36,7 +36,8 @@ class TerritoryUsageSerializer(ManagedTerritorySerializer):
     """Territoire du bureau avec ce qu'il contient : ce qui décide s'il peut être supprimé."""
 
     members_count = serializers.IntegerField(read_only=True, help_text='Membres rattachés à ce territoire.')
-    coordinators_count = serializers.IntegerField(read_only=True, help_text='Membres du bureau rattachés.')
+    coordinators_count = serializers.IntegerField(read_only=True, help_text='Membres du bureau rattachés (invitation acceptée).')
+    pending_invitations_count = serializers.IntegerField(read_only=True, help_text='Invitations au bureau pas encore acceptées.')
     programs_count = serializers.IntegerField(read_only=True)
     applications_count = serializers.IntegerField(read_only=True, help_text="Demandes d'adhésion qui le visent.")
     children_count = serializers.IntegerField(read_only=True, help_text='Territoires qui y sont rattachés.')
@@ -46,6 +47,7 @@ class TerritoryUsageSerializer(ManagedTerritorySerializer):
         fields = ManagedTerritorySerializer.Meta.fields + (
             'members_count',
             'coordinators_count',
+            'pending_invitations_count',
             'programs_count',
             'applications_count',
             'children_count',
@@ -56,7 +58,7 @@ class TerritoryUsageSerializer(ManagedTerritorySerializer):
         return not any(
             getattr(territory, name)
             for name in (
-                'members_count', 'coordinators_count', 'programs_count', 'applications_count', 'children_count'
+                'attached_users_count', 'programs_count', 'applications_count', 'children_count',
             )
         )
 
