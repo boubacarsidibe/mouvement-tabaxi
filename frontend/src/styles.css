@@ -5132,3 +5132,9 @@ textarea[aria-invalid='true'] {
   display: block;
   color: var(--muted, #5b6b62);
 }
+
+.manager-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

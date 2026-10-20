@@ -13,7 +13,7 @@ from django.db import transaction
 from django.test import TestCase
 from django.urls import get_resolver
 
-from accounts.models import User
+from accounts.models import InvitationLink, User
 from applications.tests.helpers import make_application
 from members.models import Member
 from programs.models import Program
@@ -82,6 +82,9 @@ class RightsTestCase(TestCase):
         cls.target_coordinator_user, cls.target_coordinator = person('cible-coord@example.org', 'Cecile', 'coordonnateur', cls.dakar)
         cls.application = make_application(cls.pikine, email='candidat@example.org', internal_note='Note des gestionnaires.')
         cls.far_application = make_application(cls.mbour, email='loin-candidat@example.org')
+        # Invitation jamais acceptée.
+        cls.pending_user = User.objects.create_user('en-attente@example.org', None, first_name='Sidy', last_name='Ly', role='coordonnateur', territory=cls.dakar)
+        cls.pending_link, _ = InvitationLink.issue(cls.pending_user, None)
         today = date(2026, 6, 1)
         cls.program = Program.objects.create(
             name='Programme de Dakar', objective='Objectif.', territory=cls.dakar, start_date=today, end_date=today + timedelta(days=30)
@@ -149,6 +152,10 @@ class DecisionRightsTests(RightsTestCase):
     def test_choisir_un_gestionnaire_est_reserve_au_developpeur(self):
         for target in (self.target_coordinator, self.members[COORDINATOR]):
             self.check('post', f'/api/members/{target.public_id}/manager/', {DEVELOPER}, {'manager': True})
+
+    def test_invitations_en_attente(self):
+        self.check('get', '/api/auth/invitations/pending/', FOUNDERS)
+        self.check('post', f'/api/auth/invitations/{self.pending_link.token_digest[:24]}/cancel/', FOUNDERS)
 
     def test_journal_des_actions_reserve_au_developpeur(self):
         for url in ('/api/audit/', '/api/audit/actors/', '/api/audit/export/'):
@@ -345,7 +352,7 @@ class InventoryTests(RightsTestCase):
             if route in PUBLIC_ROUTES:
                 continue
             url = '/' + route
-            url = url.replace('<uuid:pk>', '00000000-0000-0000-0000-000000000000').replace('<int:pk>', '1')
+            url = url.replace('<uuid:pk>', '00000000-0000-0000-0000-000000000000').replace('<int:pk>', '1').replace('<str:ref>', 'abc')
             for method in ('get', 'post', 'patch', 'put', 'delete'):
                 cls = getattr(callback, 'cls', None)
                 if cls is None or not hasattr(cls, method):
