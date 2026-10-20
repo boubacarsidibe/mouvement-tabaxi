@@ -5454,6 +5454,15 @@ textarea[aria-invalid='true'] {
   gap: 24px;
   align-items: start;
 }
+.dev-file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.dev-file .form-error {
+  margin: 10px 0 0;
+}
 .dev-file .profile-field dd.dev-file-text {
   font-weight: 500;
   white-space: pre-line;

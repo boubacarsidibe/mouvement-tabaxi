@@ -17,7 +17,18 @@ import {
 } from '../core/members.service';
 import { TerritoryNode, TerritoryService, territoryChoices } from '../core/territories.service';
 import { ExportButton } from '../shared/export-button';
+import { formatDate } from '../core/profile.service';
 import { MemberCard } from '../shared/member-card';
+import { drawMemberCard } from '../shared/member-card-image';
+
+/** Enregistre un fichier sur l'appareil, sous ce nom. */
+function saveBlob(blob: Blob, name: string): void {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
 
 const STATUSES: { value: MemberStatus | ''; label: string }[] = [
   { value: '', label: 'Tous les statuts' },
@@ -567,6 +578,19 @@ function flatten(nodes: TerritoryNode[], depth = 0): { id: number; label: string
                 [role]="person.role === 'membre' ? '' : person.role_label"
                 [photo]="person.photo_url"
               />
+              <div class="dev-file-actions">
+                <button class="btn btn-green" type="button" [disabled]="downloading()" (click)="downloadCard()">
+                  Télécharger la carte
+                </button>
+                @if (person.photo_url) {
+                  <button class="btn btn-outline" type="button" [disabled]="downloading()" (click)="downloadPhoto()">
+                    Télécharger la photo
+                  </button>
+                }
+              </div>
+              @if (downloadError()) {
+                <p class="form-error" role="alert">{{ downloadError() }}</p>
+              }
             </div>
             <div>
               <h3 class="section-label">Compte</h3>
@@ -696,6 +720,8 @@ export class MemberDetail implements OnInit {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly done = signal('');
+  protected readonly downloading = signal(false);
+  protected readonly downloadError = signal('');
   protected readonly cls = computed(() => badgeClass(this.member()?.status ?? 'actif'));
   protected readonly isBureauFile = computed(() => {
     const role = this.member()?.role;
@@ -767,6 +793,47 @@ export class MemberDetail implements OnInit {
       this.error.set(Object.values(problem.fields)[0] ?? problem.message);
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  /** Carte de membre du compte ouvert, enregistrée en image PNG (développeur). */
+  protected async downloadCard() {
+    const person = this.member();
+    if (!person) return;
+    this.downloading.set(true);
+    this.downloadError.set('');
+    try {
+      const blob = await drawMemberCard({
+        name: `${person.first_name} ${person.last_name}`.trim(),
+        number: person.number,
+        locality: person.territory?.name ?? '',
+        date: formatDate(person.joined_on),
+        photo: person.photo_url,
+        role: person.role === 'membre' ? '' : person.role_label,
+      });
+      saveBlob(blob, `carte-TABAXI-${person.number}.png`);
+    } catch {
+      this.downloadError.set('La carte n’a pas pu être téléchargée. Réessayez dans un instant.');
+    } finally {
+      this.downloading.set(false);
+    }
+  }
+
+  /** Photo du compte ouvert, telle qu'elle est enregistrée (développeur). */
+  protected async downloadPhoto() {
+    const person = this.member();
+    if (!person?.photo_url) return;
+    this.downloading.set(true);
+    this.downloadError.set('');
+    try {
+      const response = await fetch(person.photo_url, { credentials: 'same-origin' });
+      if (!response.ok) throw new Error('photo indisponible');
+      const blob = await response.blob();
+      saveBlob(blob, `photo-${person.number}.${blob.type === 'image/png' ? 'png' : 'jpg'}`);
+    } catch {
+      this.downloadError.set('La photo n’a pas pu être téléchargée. Réessayez dans un instant.');
+    } finally {
+      this.downloading.set(false);
     }
   }
 
