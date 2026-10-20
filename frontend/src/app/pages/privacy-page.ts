@@ -38,7 +38,7 @@ import { PublicHeader } from '../shared/public-header';
             <h2>Vos droits</h2>
             <p>
               Vous pouvez demander l’accès, la correction ou la suppression de vos données en
-              écrivant à donnees&#64;tabaxi.org.
+              écrivant à tabaxi.senegal&#64;gmail.com.
             </p>
             <div class="policy-note">
               Avant l’ouverture publique, le mouvement réalisera les formalités requises auprès de
