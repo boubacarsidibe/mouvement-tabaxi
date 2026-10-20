@@ -10,6 +10,7 @@ from territories.serializers import TerritorySummarySerializer
 
 from .models import Member, MemberStatusChange
 from .photos import prepare_photo
+from .dossier import developer_file
 from .erasure import can_erase
 from .managers import can_set_manager
 from .privacy import can_see_contact
@@ -240,12 +241,13 @@ class MemberDetailSerializer(MemberListSerializer):
     can_erase = serializers.SerializerMethodField()
     can_set_manager = serializers.SerializerMethodField()
     can_edit = serializers.SerializerMethodField()
+    developer_file = serializers.SerializerMethodField()
     CONTACT_FIELDS = ('email', 'phone', 'address')
 
     class Meta(MemberListSerializer.Meta):
         fields = MemberListSerializer.Meta.fields + (
             'phone', 'address', 'photo_url', 'status_history', 'can_change_status', 'can_erase',
-            'can_set_manager', 'can_edit',
+            'can_set_manager', 'can_edit', 'developer_file',
         )
         read_only_fields = fields
 
@@ -260,6 +262,13 @@ class MemberDetailSerializer(MemberListSerializer):
     def get_can_erase(self, member):
         request = self.context.get('request')
         return request is not None and can_erase(request.user, member)
+
+    def get_developer_file(self, member):
+        """Dossier complet du compte : le développeur seul le reçoit."""
+        request = self.context.get('request')
+        if request is None or not request.user.is_developer:
+            return None
+        return developer_file(member)
 
     def get_can_edit(self, member):
         request = self.context.get('request')

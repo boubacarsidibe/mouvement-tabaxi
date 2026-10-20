@@ -17,6 +17,7 @@ import {
 } from '../core/members.service';
 import { TerritoryNode, TerritoryService, territoryChoices } from '../core/territories.service';
 import { ExportButton } from '../shared/export-button';
+import { MemberCard } from '../shared/member-card';
 
 const STATUSES: { value: MemberStatus | ''; label: string }[] = [
   { value: '', label: 'Tous les statuts' },
@@ -348,7 +349,7 @@ function flatten(nodes: TerritoryNode[], depth = 0): { id: number; label: string
 /** Fiche d'un membre : coordonnées, statut du compte et, pour qui en a le droit, le changement de statut. */
 @Component({
   selector: 'app-member-detail',
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, MemberCard],
   template: `
     @if (error() && !member()) {
       <p class="form-error" role="alert">{{ error() }}</p>
@@ -549,6 +550,125 @@ function flatten(nodes: TerritoryNode[], depth = 0): { id: number; label: string
         </aside>
         }
       </section>
+      @if (person.developer_file; as file) {
+        <section class="panel profile-panel dev-file" aria-labelledby="dossier-complet">
+          <header class="panel-title">
+            <h2 id="dossier-complet">Dossier complet</h2>
+            <span class="chip chip-soft">Visible par le développeur seul</span>
+          </header>
+          <div class="dev-file-grid">
+            <div>
+              <h3 class="section-label">Carte de membre</h3>
+              <app-member-card
+                [name]="person.first_name + ' ' + person.last_name"
+                [number]="person.number"
+                [locality]="person.territory?.name ?? ''"
+                [date]="(person.joined_on | date: 'dd/MM/yyyy') ?? ''"
+                [role]="person.role === 'membre' ? '' : person.role_label"
+                [photo]="person.photo_url"
+              />
+            </div>
+            <div>
+              <h3 class="section-label">Compte</h3>
+              <dl class="profile-fields">
+                <div class="profile-field">
+                  <dt>Accès</dt>
+                  <dd>{{ file.account.is_active ? 'Actif' : 'Désactivé' }}</dd>
+                </div>
+                <div class="profile-field">
+                  <dt>Mot de passe</dt>
+                  <dd>{{ file.account.has_password ? 'Défini' : 'Jamais choisi' }}</dd>
+                </div>
+                <div class="profile-field">
+                  <dt>Fonction</dt>
+                  <dd>
+                    {{ file.account.role_label
+                    }}{{ file.account.is_manager ? ' · gestionnaire' : '' }}{{ file.account.is_developer ? ' · développeur' : '' }}
+                  </dd>
+                </div>
+                <div class="profile-field">
+                  <dt>Compte créé le</dt>
+                  <dd>{{ file.account.date_joined | date: 'dd/MM/yyyy' }}</dd>
+                </div>
+                <div class="profile-field wide">
+                  <dt>Dernière connexion</dt>
+                  <dd>{{ file.account.last_login ? (file.account.last_login | date: 'dd/MM/yyyy à HH:mm') : 'Jamais connecté' }}</dd>
+                </div>
+                @if (file.account.territory_path) {
+                  <div class="profile-field wide">
+                    <dt>Localité</dt>
+                    <dd>{{ file.account.territory_path }}</dd>
+                  </div>
+                }
+                <div class="profile-field wide">
+                  <dt>Statuts et règlement acceptés le</dt>
+                  <dd>{{ file.rules_accepted_at ? (file.rules_accepted_at | date: 'dd/MM/yyyy à HH:mm') : 'Non enregistré' }}</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+          <h3 class="section-label">Demande d’adhésion d’origine</h3>
+          @if (file.application; as application) {
+            <dl class="profile-fields">
+              <div class="profile-field">
+                <dt>Référence</dt>
+                <dd>{{ application.reference }}</dd>
+              </div>
+              <div class="profile-field">
+                <dt>État</dt>
+                <dd>{{ application.status_label }}</dd>
+              </div>
+              <div class="profile-field">
+                <dt>Déposée le</dt>
+                <dd>{{ application.created_at | date: 'dd/MM/yyyy' }}</dd>
+              </div>
+              <div class="profile-field">
+                <dt>Profession</dt>
+                <dd>{{ application.profession }}</dd>
+              </div>
+              <div class="profile-field wide">
+                <dt>Motivation</dt>
+                <dd class="dev-file-text">{{ application.motivation || '—' }}</dd>
+              </div>
+              @if (application.internal_note) {
+                <div class="profile-field wide">
+                  <dt>Note interne</dt>
+                  <dd class="dev-file-text">{{ application.internal_note }}</dd>
+                </div>
+              }
+              @if (application.rejection_reason) {
+                <div class="profile-field wide">
+                  <dt>Motif de refus</dt>
+                  <dd class="dev-file-text">{{ application.rejection_reason }}</dd>
+                </div>
+              }
+            </dl>
+          } @else {
+            <p class="history-empty">Aucune demande d’adhésion rattachée (compte créé par invitation).</p>
+          }
+          <h3 class="section-label">Activités</h3>
+          <ul class="dev-file-activities">
+            @for (activity of file.activities; track $index) {
+              <li>
+                <span
+                  ><strong>{{ activity.title }}</strong
+                  ><small>{{ activity.program }} · {{ activity.starts_at | date: 'dd/MM/yyyy' }}</small></span
+                >
+                <span class="person-chips">
+                  @if (activity.registered_at) {
+                    <span class="chip">Inscrit</span>
+                  }
+                  @if (activity.attended) {
+                    <span class="chip chip-ok">Présent</span>
+                  }
+                </span>
+              </li>
+            } @empty {
+              <li class="history-empty">Aucune activité.</li>
+            }
+          </ul>
+        </section>
+      }
     }
   `,
 })
