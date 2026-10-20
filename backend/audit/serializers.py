@@ -26,6 +26,8 @@ def describe(entry):
         return text
     if entry.action == action.INVITATION_SENT:
         return ' · '.join(part for part in (d.get('role_label'), d.get('territory') or 'Tous les territoires', d.get('email')) if part)
+    if entry.action == action.INVITATION_CANCELLED:
+        return ' · '.join(part for part in (d.get('role_label'), d.get('email')) if part)
     if entry.action == action.MANAGER_CHANGED:
         return ' · '.join(part for part in (d.get('role_label'), d.get('change')) if part)
     if entry.action == action.ACCOUNT_ERASED:

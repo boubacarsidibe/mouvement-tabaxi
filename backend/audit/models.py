@@ -29,6 +29,7 @@ class AuditEntry(AppendOnlyModel):
         LIST_EXPORTED = 'liste_exportee', 'Liste exportée'
         ACCOUNT_ERASED = 'compte_efface', 'Compte supprimé'
         MANAGER_CHANGED = 'gestionnaire_modifie', 'Gestionnaire des adhésions modifié'
+        INVITATION_CANCELLED = 'invitation_annulee', 'Invitation annulée'
         MEMBER_UPDATED = 'fiche_modifiee', 'Fiche modifiée'
 
     # Rubrique affichée à côté de chaque action.
@@ -41,6 +42,7 @@ class AuditEntry(AppendOnlyModel):
         Action.LIST_EXPORTED: ('export', 'Export'),
         Action.ACCOUNT_ERASED: ('membres', 'Membres'),
         Action.MANAGER_CHANGED: ('acces', 'Accès'),
+        Action.INVITATION_CANCELLED: ('acces', 'Accès'),
         Action.MEMBER_UPDATED: ('membres', 'Membres'),
     }
 
