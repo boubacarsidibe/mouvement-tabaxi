@@ -122,7 +122,9 @@ describe('Base des membres', () => {
 
   it('liste les membres du serveur, sans données fictives', async () => {
     const params = await open('/bureau/membres');
-    expect(params.has('role')).toBe(false); // les membres simples par défaut
+    // La base des membres réunit tout le monde : membres simples, coordonnateurs et fondateurs.
+    expect(params.get('role')).toBe('membre,coordonnateur,fondateur');
+    expect(root.textContent).toContain('Membre simple');
     expect(root.textContent).toContain('Aminata Ndiaye');
     expect(root.textContent).toContain('TBX-2026-00012');
     expect(root.textContent).toContain('Pikine');
@@ -208,6 +210,18 @@ describe('Base des membres', () => {
     expect(['territory', 'joined_from', 'joined_to', 'status', 'search'].some((k) => request.request.params.has(k))).toBe(false);
     request.flush(PAGE([LISTED]));
     await settle();
+  });
+
+  it('filtre par fonction : membres simples, coordonnateurs ou fondateurs', async () => {
+    await open('/bureau/membres', [LISTED, COORDINATOR, FOUNDER_ROW]);
+    expect(root.textContent).toContain('Coordonnateur');
+    expect(root.textContent).toContain('Membre fondateur');
+    const labels = Array.from(select('Filtrer par fonction')!.querySelectorAll('option')).map((o) => o.textContent?.trim());
+    expect(labels).toEqual(['Toutes les fonctions', 'Membre simple', 'Coordonnateur', 'Membre fondateur']);
+    choose(select('Filtrer par fonction')!, 'coordonnateur');
+    nextList((params) => params.get('role') === 'coordonnateur').flush(PAGE([COORDINATOR]));
+    await settle();
+    expect(root.textContent).toContain('Mamadou Diop');
   });
 
   it('filtre par statut et recherche par nom', async () => {

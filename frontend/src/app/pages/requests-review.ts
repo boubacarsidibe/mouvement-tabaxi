@@ -14,12 +14,14 @@ import {
 } from '../core/review.service';
 import { ExportButton } from '../shared/export-button';
 
+/** À l'ouverture, seules les demandes à examiner sont montrées : les demandes déjà traitées sont masquées. */
+const DEFAULT_STATUS: ApplicationStatus = 'a_examiner';
 const STATUSES: { value: ApplicationStatus | ''; label: string }[] = [
-  { value: '', label: 'Tous les statuts' },
   { value: 'a_examiner', label: 'À examiner' },
-  { value: 'acceptee', label: 'Acceptée' },
-  { value: 'rejetee', label: 'Rejetée' },
-  { value: 'inscrite', label: 'Inscrite' },
+  { value: 'acceptee', label: 'Acceptées' },
+  { value: 'rejetee', label: 'Rejetées' },
+  { value: 'inscrite', label: 'Inscrites' },
+  { value: '', label: 'Toutes, y compris déjà traitées' },
 ];
 
 function badgeClass(status: ApplicationStatus) {
@@ -56,6 +58,12 @@ function badgeClass(status: ApplicationStatus) {
       <button type="button" (click)="reload()" aria-label="Rechercher"><ui-icon name="search" /><span>Rechercher</span></button>
       <button type="button" (click)="reset()" aria-label="Réinitialiser"><ui-icon name="close" /><span>Réinitialiser</span></button>
     </div>
+    @if (status() === 'a_examiner') {
+      <p class="filter-note">
+        Les demandes déjà traitées sont masquées.
+        <button class="link-button" type="button" (click)="showAll()">Les afficher</button>
+      </p>
+    }
     @if (error()) {
       <p class="form-error" role="alert">{{ error() }}</p>
     }
@@ -102,7 +110,7 @@ function badgeClass(status: ApplicationStatus) {
         @if (loading()) {
           <span>Chargement…</span>
         } @else {
-          <span>{{ page()?.count ?? 0 }} résultat(s)</span>
+          <span>{{ page()?.count ?? 0 }} résultat(s)@if (status() === 'a_examiner' && !page()?.count) { · Aucune demande à examiner }</span>
         }
         <app-export-button [run]="exportRun" />
         @if (page()?.previous || page()?.next) {
@@ -118,7 +126,7 @@ function badgeClass(status: ApplicationStatus) {
 export class RequestsList implements OnInit {
   private readonly review = inject(ReviewService);
   protected readonly statuses = STATUSES;
-  protected readonly status = signal<ApplicationStatus | ''>('');
+  protected readonly status = signal<ApplicationStatus | ''>(DEFAULT_STATUS);
   protected readonly search = signal('');
   protected readonly page = signal<ApplicationPage | null>(null);
   protected readonly loading = signal(false);
@@ -141,8 +149,13 @@ export class RequestsList implements OnInit {
     void this.load();
   }
 
-  protected reset() {
+  protected showAll() {
     this.status.set('');
+    this.reload();
+  }
+
+  protected reset() {
+    this.status.set(DEFAULT_STATUS);
     this.search.set('');
     this.reload();
   }

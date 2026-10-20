@@ -36,6 +36,10 @@ const ACCEPTED = {
   link_expires_at: '2026-10-08T09:00:00Z',
 };
 
+/** À l'ouverture, seules les demandes à examiner sont demandées. */
+const toExamine = (req: { url: string; params: { get(name: string): string | null } }) =>
+  req.url === '/api/applications/' && req.params.get('status') === 'a_examiner';
+
 describe('Examen des demandes', () => {
   let http: HttpTestingController;
   let harness: RouterTestingHarness;
@@ -76,16 +80,40 @@ describe('Examen des demandes', () => {
   it('liste les demandes du serveur, sans données fictives', async () => {
     await open('/bureau/demandes');
     http
-      .expectOne('/api/applications/')
+      .expectOne(toExamine)
       .flush({ count: 1, next: null, previous: null, results: [APPLICATION] });
     await settle();
     expect(root.textContent).toContain('Awa Ndiaye');
     expect(root.textContent).toContain('1 résultat');
   });
 
+  it('masque les demandes déjà traitées et permet de les afficher', async () => {
+    await open('/bureau/demandes');
+    http.expectOne(toExamine).flush({ count: 1, next: null, previous: null, results: [APPLICATION] });
+    await settle();
+    expect(root.textContent).toContain('Les demandes déjà traitées sont masquées.');
+    const options = Array.from(root.querySelectorAll('select option')).map((o) => o.textContent?.trim());
+    expect(options[0]).toBe('À examiner');
+    Array.from(root.querySelectorAll('button'))
+      .find((b) => b.textContent?.includes('Les afficher'))!
+      .click();
+    const all = http.expectOne((req) => req.url === '/api/applications/' && !req.params.has('status'));
+    all.flush({ count: 2, next: null, previous: null, results: [APPLICATION, ACCEPTED] });
+    await settle();
+    expect(root.textContent).not.toContain('Les demandes déjà traitées sont masquées.');
+    expect(root.textContent).toContain('2 résultat');
+  });
+
+  it('dit qu’aucune demande n’attend', async () => {
+    await open('/bureau/demandes');
+    http.expectOne(toExamine).flush({ count: 0, next: null, previous: null, results: [] });
+    await settle();
+    expect(root.textContent).toContain('Aucune demande à examiner');
+  });
+
   it('filtre par statut', async () => {
     await open('/bureau/demandes');
-    http.expectOne('/api/applications/').flush({ count: 0, next: null, previous: null, results: [] });
+    http.expectOne(toExamine).flush({ count: 0, next: null, previous: null, results: [] });
     await settle();
     const select = root.querySelector('select') as HTMLSelectElement;
     select.value = 'rejetee';
@@ -135,7 +163,7 @@ describe('Examen des demandes', () => {
       saved.push(this.download);
     });
     await open('/bureau/demandes');
-    http.expectOne('/api/applications/').flush({ count: 0, next: null, previous: null, results: [] });
+    http.expectOne(toExamine).flush({ count: 0, next: null, previous: null, results: [] });
     await settle();
     const select = root.querySelector('select') as HTMLSelectElement;
     select.value = 'rejetee';

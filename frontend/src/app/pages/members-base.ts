@@ -35,12 +35,19 @@ function badgeClass(status: MemberStatus) {
 
 type SortKey = 'name' | 'place' | 'date';
 
-/** Quelle base afficher : les membres simples, le bureau exécutif, ou les comptes d'accès (le bureau avec les courriels). */
+/** Quelle base afficher : tous les membres (simples, coordonnateurs, fondateurs), le bureau exécutif, ou les comptes d'accès (le bureau avec les courriels). */
 export type MembersListKind = 'members' | 'bureau' | 'accounts';
 
 const BUREAU_ROLES = 'coordonnateur,fondateur';
+const ALL_ROLES = 'membre,coordonnateur,fondateur';
 const FUNCTIONS: { value: string; label: string }[] = [
   { value: '', label: 'Toutes les fonctions' },
+  { value: 'coordonnateur', label: 'Coordonnateur' },
+  { value: 'fondateur', label: 'Membre fondateur' },
+];
+const MEMBER_FUNCTIONS: { value: string; label: string }[] = [
+  { value: '', label: 'Toutes les fonctions' },
+  { value: 'membre', label: 'Membre simple' },
   { value: 'coordonnateur', label: 'Coordonnateur' },
   { value: 'fondateur', label: 'Membre fondateur' },
 ];
@@ -81,17 +88,15 @@ function messageOf(error: unknown): string {
           }
         </select>
       }
-      @if (kind() !== 'members') {
-        <select
-          aria-label="Filtrer par fonction"
-          [ngModel]="role()"
-          (ngModelChange)="role.set($event); reload()"
-        >
-          @for (item of functions; track item.value) {
-            <option [value]="item.value">{{ item.label }}</option>
-          }
-        </select>
-      }
+      <select
+        aria-label="Filtrer par fonction"
+        [ngModel]="role()"
+        (ngModelChange)="role.set($event); reload()"
+      >
+        @for (item of kind() === 'members' ? memberFunctions : functions; track item.value) {
+          <option [value]="item.value">{{ item.label }}</option>
+        }
+      </select>
       <select
         aria-label="Filtrer par statut"
         [ngModel]="status()"
@@ -136,12 +141,11 @@ function messageOf(error: unknown): string {
             </th>
             @if (kind() === 'members') {
               <th>N° d’adhérent</th>
-            } @else {
-              @if (kind() === 'accounts') {
-                <th>Courriel</th>
-              }
-              <th>Fonction</th>
             }
+            @if (kind() === 'accounts') {
+              <th>Courriel</th>
+            }
+            <th>Fonction</th>
             <th [attr.aria-sort]="ariaSort('place')">
               <button class="th-sort" type="button" (click)="sortBy('place')">
                 Localité <span aria-hidden="true">{{ sortIndicator('place') }}</span>
@@ -165,12 +169,11 @@ function messageOf(error: unknown): string {
               </td>
               @if (kind() === 'members') {
                 <td data-label="N° d’adhérent">{{ item.number }}</td>
-              } @else {
-                @if (kind() === 'accounts') {
-                  <td data-label="Courriel">{{ item.email }}</td>
-                }
-                <td data-label="Fonction">{{ item.role_label }}@if (item.is_manager) { <span class="badge success">Gestionnaire</span> }</td>
               }
+              @if (kind() === 'accounts') {
+                <td data-label="Courriel">{{ item.email }}</td>
+              }
+              <td data-label="Fonction">{{ item.role_label }}@if (item.is_manager) { <span class="badge success">Gestionnaire</span> }</td>
               <td data-label="Localité">{{ item.territory?.name ?? 'Tous les territoires' }}</td>
               <td data-label="Date">{{ item.joined_on | date: 'dd/MM/yyyy' }}</td>
               <td data-label="Statut">
@@ -217,6 +220,7 @@ export class MembersList implements OnInit {
   readonly kind = input<MembersListKind>('members');
   protected readonly statuses = STATUSES;
   protected readonly functions = FUNCTIONS;
+  protected readonly memberFunctions = MEMBER_FUNCTIONS;
   protected readonly status = signal<MemberStatus | ''>('');
   protected readonly search = signal('');
   protected readonly territory = signal('');
@@ -303,7 +307,7 @@ export class MembersList implements OnInit {
     this.loading.set(true);
     this.error.set('');
     const filters: MemberFilters = {
-      role: this.kind() === 'members' ? undefined : this.role() || BUREAU_ROLES,
+      role: this.role() || (this.kind() === 'members' ? ALL_ROLES : BUREAU_ROLES),
       status: this.status(),
       territory: this.territory() ? Number(this.territory()) : '',
       joined_from: this.from(),

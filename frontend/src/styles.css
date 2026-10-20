@@ -5101,6 +5101,11 @@ textarea[aria-invalid='true'] {
   white-space: nowrap;
 }
 
+.filter-note {
+  margin: 0.5rem 0;
+  color: var(--muted, #5b6b62);
+}
+
 /* Gestionnaires des adhésions (écran du développeur) */
 .managers-panel {
   margin-bottom: 1.25rem;
