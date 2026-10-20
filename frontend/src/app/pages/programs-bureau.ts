@@ -17,7 +17,7 @@ import {
   ProgramsService,
   statusBadge,
 } from '../core/programs.service';
-import { TerritoryChoice, TerritoryService, territoryChoices } from '../core/territories.service';
+import { TerritoryGroup, TerritoryService, territoryGroups } from '../core/territories.service';
 import { ExportButton } from '../shared/export-button';
 
 /** Liste des programmes du périmètre : recherche, filtres par localité et par état, pages, export Excel. */
@@ -41,8 +41,12 @@ import { ExportButton } from '../shared/export-button';
           (ngModelChange)="territory.set($event); reload()"
         >
           <option value="">Toutes les localités</option>
-          @for (option of territoryOptions(); track option.id) {
-            <option [value]="option.id">{{ option.label }}</option>
+          @for (group of territoryOptions(); track group.label) {
+            <optgroup [label]="group.label">
+              @for (option of group.options; track option.id) {
+                <option [value]="option.id">{{ option.label }}</option>
+              }
+            </optgroup>
           }
         </select>
       }
@@ -136,7 +140,7 @@ export class ProgramsList implements OnInit {
   protected readonly territory = signal('');
   protected readonly status = signal<ProgramStatus | ''>('');
   protected readonly page = signal<ProgramPage | null>(null);
-  protected readonly territoryOptions = signal<TerritoryChoice[]>([]);
+  protected readonly territoryOptions = signal<TerritoryGroup[]>([]);
   protected readonly loading = signal(false);
   protected readonly error = signal('');
   private current = 1;
@@ -146,7 +150,7 @@ export class ProgramsList implements OnInit {
 
   ngOnInit() {
     this.territories.managed().then(
-      (list) => this.territoryOptions.set(territoryChoices(list)),
+      (list) => this.territoryOptions.set(territoryGroups(list)),
       () => this.territoryOptions.set([]),
     );
     void this.load();
@@ -230,8 +234,12 @@ export class ProgramsList implements OnInit {
           >Localité concernée
           <select name="territory" [ngModel]="territory()" (ngModelChange)="chooseTerritory($event)">
             <option value="">Choisir une localité</option>
-            @for (option of territoryOptions(); track option.id) {
-              <option [value]="option.id">{{ option.label }}</option>
+            @for (group of territoryOptions(); track group.label) {
+              <optgroup [label]="group.label">
+                @for (option of group.options; track option.id) {
+                  <option [value]="option.id">{{ option.label }}</option>
+                }
+              </optgroup>
             }
           </select>
           @if (fieldErrors()['territory']; as message) {
@@ -305,7 +313,7 @@ export class ProgramForm implements OnInit {
   protected readonly start = signal('');
   protected readonly end = signal('');
   protected readonly status = signal<ProgramStatus>('prevu');
-  protected readonly territoryOptions = signal<TerritoryChoice[]>([]);
+  protected readonly territoryOptions = signal<TerritoryGroup[]>([]);
   protected readonly managers = signal<Manager[]>([]);
   protected readonly fieldErrors = signal<Record<string, string>>({});
   protected readonly error = signal('');
@@ -330,7 +338,7 @@ export class ProgramForm implements OnInit {
       const list = await this.territories.managed();
       // Une localité devenue inactive reste choisissable pour le programme qui y est déjà.
       this.territoryOptions.set(
-        territoryChoices(list.filter((item) => item.is_active || item.id === current?.territory.id)),
+        territoryGroups(list.filter((item) => item.is_active || item.id === current?.territory.id)),
       );
     } catch {
       this.territoryOptions.set([]);

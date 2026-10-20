@@ -14,7 +14,7 @@ import {
   MemberStatus,
   MembersService,
 } from '../core/members.service';
-import { TerritoryService, territoryChoices } from '../core/territories.service';
+import { TerritoryGroup, TerritoryService, territoryGroups } from '../core/territories.service';
 import { ExportButton } from '../shared/export-button';
 
 const STATUSES: { value: MemberStatus | ''; label: string }[] = [
@@ -75,8 +75,12 @@ function messageOf(error: unknown): string {
           (ngModelChange)="territory.set($event); reload()"
         >
           <option value="">Toutes les localités</option>
-          @for (option of territoryOptions(); track option.id) {
-            <option [value]="option.id">{{ option.label }}</option>
+          @for (group of territoryOptions(); track group.label) {
+            <optgroup [label]="group.label">
+              @for (option of group.options; track option.id) {
+                <option [value]="option.id">{{ option.label }}</option>
+              }
+            </optgroup>
           }
         </select>
       }
@@ -226,7 +230,7 @@ export class MembersList implements OnInit {
   protected readonly page = signal<MemberPage | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal('');
-  protected readonly territoryOptions = signal<{ id: number; label: string }[]>([]);
+  protected readonly territoryOptions = signal<TerritoryGroup[]>([]);
   private current = 1;
   /** Filtres de la liste affichée : l'export les reprend tels quels, pas ceux d'une saisie pas encore validée. */
   private applied: MemberFilters = {};
@@ -288,7 +292,7 @@ export class MembersList implements OnInit {
   /** Territoires du périmètre, présentés en arbre par un retrait : les communes sous leur région. */
   private async loadTerritories() {
     try {
-      this.territoryOptions.set(territoryChoices(await this.territories.managed()));
+      this.territoryOptions.set(territoryGroups(await this.territories.managed()));
     } catch {
       this.territoryOptions.set([]); // sans la liste, on filtre quand même par nom, statut et date
     }

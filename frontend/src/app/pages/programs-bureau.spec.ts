@@ -199,8 +199,11 @@ describe('Programmes du bureau', () => {
       await settle();
       expect(Array.from(field('territory').querySelectorAll('option')).map((o) => o.textContent)).toEqual([
         'Choisir une localité',
-        'Dakar (région)',
-        '  Pikine (commune)',
+        'Dakar — toute la région',
+        'Pikine',
+      ]);
+      expect(Array.from(field('territory').querySelectorAll('optgroup')).map((g) => g.label)).toEqual([
+        'Sénégal › Dakar',
       ]);
       expect((field('territory') as unknown as HTMLSelectElement).value).toBe('4');
       expect((field('manager') as unknown as HTMLSelectElement).value).toBe('2'); // lui-même, s'il peut être responsable
