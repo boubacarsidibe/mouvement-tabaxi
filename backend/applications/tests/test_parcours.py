@@ -51,7 +51,7 @@ class ParcoursTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        User.objects.create_user('fondateur@example.org', FOUNDER_PASSWORD, role=User.Role.GESTIONNAIRE)
+        User.objects.create_user('fondateur@example.org', FOUNDER_PASSWORD, role=User.Role.FONDATEUR, is_manager=True)
 
     def setUp(self):
         cache.clear()  # remet à zéro les limites d'envoi

@@ -18,6 +18,7 @@ export const TEST_MEMBER: CurrentUser = {
   role_label: 'Membre simple',
   is_bureau: false,
   is_developer: false,
+  is_manager: false,
   territory: {
     id: 10,
     name: 'Podor',
@@ -58,13 +59,12 @@ export const TEST_DEVELOPER: CurrentUser = {
 
 export const UNAUTHORIZED = { status: 401, statusText: 'Unauthorized' };
 
-/** Gestionnaire des adhésions : seul rôle qui décide des demandes, des statuts et des suppressions. */
+/** Gestionnaire des adhésions : un coordonnateur choisi par le développeur, seul à décider des demandes, des statuts et des suppressions. */
 export const TEST_MANAGER: CurrentUser = {
-  ...TEST_FOUNDER,
+  ...TEST_COORDINATOR,
   id: 5,
   email: 'gestionnaire@example.org',
   first_name: 'Awa',
   last_name: 'Kane',
-  role: 'gestionnaire',
-  role_label: 'Gestionnaire des adhésions',
+  is_manager: true,
 };

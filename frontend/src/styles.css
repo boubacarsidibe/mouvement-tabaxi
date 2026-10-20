@@ -5100,3 +5100,35 @@ textarea[aria-invalid='true'] {
 .row-actions {
   white-space: nowrap;
 }
+
+/* Gestionnaires des adhésions (écran du développeur) */
+.managers-panel {
+  margin-bottom: 1.25rem;
+}
+
+.manager-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.manager-search label {
+  flex: 1 1 16rem;
+}
+
+.manager-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line, #e1e8e3);
+}
+
+.manager-row small {
+  display: block;
+  color: var(--muted, #5b6b62);
+}

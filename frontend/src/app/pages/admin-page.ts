@@ -6,6 +6,7 @@ import { AuditJournal } from './audit-journal';
 import { ActivityAttendance, ActivityDetail, ActivityForm, ActivityReport } from './activities-bureau';
 import { Dashboard } from './dashboard';
 import { InviteForm } from './invite-form';
+import { ManagersPanel } from './managers-panel';
 import { MemberDetail, MembersList } from './members-base';
 import { ProgramDetail, ProgramForm, ProgramsList } from './programs-bureau';
 import { RequestDetail, RequestsList } from './requests-review';
@@ -19,6 +20,7 @@ import { TerritoriesManager } from './territories-bureau';
     RequestsList,
     RequestDetail,
     InviteForm,
+    ManagersPanel,
     MembersList,
     MemberDetail,
     AuditJournal,
@@ -109,6 +111,9 @@ import { TerritoriesManager } from './territories-bureau';
           }
 
           @if (view === 'accounts') {
+            @if (auth.isDeveloper()) {
+              <app-managers-panel />
+            }
             <app-members-list kind="accounts" />
           }
 

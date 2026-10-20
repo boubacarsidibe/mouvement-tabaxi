@@ -50,7 +50,7 @@ def can_erase(actor, member):
     """Qui peut effacer ce compte (déjà pris dans le périmètre de ``actor``)."""
     if not actor.can_manage_accounts or member.user_id == actor.pk or is_erased(member.user):
         return False
-    if member.user.role in (User.Role.FONDATEUR, User.Role.GESTIONNAIRE):
+    if member.user.role == User.Role.FONDATEUR or member.user.is_manager:
         return actor.is_developer
     return True
 

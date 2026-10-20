@@ -27,7 +27,7 @@ class AcceptTestCase(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.fondateur = User.objects.create_user('fondateur@example.org', PASSWORD, role=User.Role.FONDATEUR)
-        cls.gestionnaire = User.objects.create_user('gestionnaire@example.org', PASSWORD, role=User.Role.GESTIONNAIRE)
+        cls.gestionnaire = User.objects.create_user('gestionnaire@example.org', PASSWORD, role=User.Role.COORDONNATEUR, is_manager=True)
         cls.coordonnateur = User.objects.create_user('coord@example.org', PASSWORD, role=User.Role.COORDONNATEUR)
         cls.awa = make_application(Territory.objects.get(name='Podor'))
 

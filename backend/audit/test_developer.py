@@ -27,7 +27,7 @@ class DeveloperTestCase(TestCase):
             'fondateur@example.org', PASSWORD, first_name='Ibrahima', last_name='Sow', role=User.Role.FONDATEUR
         )
         cls.manager = User.objects.create_user(
-            'gestionnaire@example.org', PASSWORD, first_name='Awa', last_name='Kane', role=User.Role.GESTIONNAIRE
+            'gestionnaire@example.org', PASSWORD, first_name='Awa', last_name='Kane', role=User.Role.COORDONNATEUR, is_manager=True
         )
         cls.developer = User.objects.create_user(
             'dev@example.org', PASSWORD, first_name='Boubacar', last_name='Sidibe',

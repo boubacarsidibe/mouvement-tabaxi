@@ -47,6 +47,10 @@ def filter_members(queryset, params):
     """Applique les filtres de la requête à une liste de membres déjà limitée au périmètre."""
     queryset = queryset.filter(user__role__in=read_roles(params))
 
+    manager = params.get('manager')
+    if manager in ('true', 'false'):
+        queryset = queryset.filter(user__is_manager=(manager == 'true'))
+
     status = params.get('status')
     if status:
         if status not in Member.Status.values:
