@@ -40,7 +40,7 @@ class SummaryTests(TestCase):
         return self.client.get(url)
 
     def test_les_invitations_en_attente_ne_comptent_pas_comme_coordonnateurs(self):
-        data = self.get(self.founder).json()
+        data = self.get(self.developer).json()
         # Bureau actif : développeur (sans localité), fondateur, coordonnateur ; le suspendu et les 2 invitations sont exclus.
         self.assertEqual(data['coordinators'], 3)
         self.assertEqual(data['members'], 1)
@@ -53,7 +53,7 @@ class SummaryTests(TestCase):
         self.assertEqual(self.get(self.founder).json()['coordinators'], 3)
 
     def test_les_lignes_distinguent_les_invitations_en_attente(self):
-        rows = {row['id']: row for row in self.get(self.founder, MANAGED).json()}
+        rows = {row['id']: row for row in self.get(self.developer, MANAGED).json()}
         fatick, dakar = rows[self.fatick.pk], rows[self.dakar.pk]
         self.assertEqual((fatick['coordinators_count'], fatick['pending_invitations_count']), (1, 1))
         self.assertEqual((dakar['coordinators_count'], dakar['pending_invitations_count']), (1, 1))
@@ -62,14 +62,18 @@ class SummaryTests(TestCase):
         commune = Territory.objects.create(name='Attendue', kind='commune', parent=self.fatick)
         user = User.objects.create_user('en-attente@example.org', None, role='coordonnateur', territory=commune)
         InvitationLink.issue(user, self.founder)
-        row = {r['id']: r for r in self.get(self.founder, MANAGED).json()}[commune.pk]
+        row = {r['id']: r for r in self.get(self.developer, MANAGED).json()}[commune.pk]
         self.assertEqual((row['coordinators_count'], row['pending_invitations_count']), (0, 1))
         self.assertFalse(row['deletable'])
         self.client.force_login(self.founder)
         self.assertEqual(self.client.delete(f'{MANAGED}{commune.pk}/').status_code, 409)
 
-    def test_les_invitations_ne_sont_donnees_qu_aux_fondateurs(self):
-        self.assertEqual(self.get(self.coordinator).json()['pending_invitations'], 0)
+    def test_les_invitations_en_attente_ne_sont_donnees_qu_au_developpeur(self):
+        for user in (self.coordinator, self.founder):
+            self.assertEqual(self.get(user).json()['pending_invitations'], 0, user.email)
+            rows = self.get(user, MANAGED).json()
+            self.assertTrue(all(row['pending_invitations_count'] == 0 for row in rows), user.email)
+        self.assertEqual(self.get(self.developer).json()['pending_invitations'], 2)
 
     def test_un_membre_simple_et_un_visiteur_sont_refuses(self):
         self.assertEqual(self.get(self.simple).status_code, 403)

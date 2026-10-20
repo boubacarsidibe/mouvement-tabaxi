@@ -32,7 +32,9 @@ describe('Gestionnaires des adhésions', () => {
   let harness: RouterTestingHarness;
   let root: HTMLElement;
 
-  beforeEach(async () => {
+  async function mount(open: boolean | null) {
+    localStorage.removeItem('tabaxi.encadre.gestionnaires');
+    if (open !== null) localStorage.setItem('tabaxi.encadre.gestionnaires', open ? '1' : '0');
     TestBed.configureTestingModule({
       providers: [provideRouter([{ path: 'comptes', component: Host }]), provideHttpClient(), provideHttpClientTesting()],
     });
@@ -41,9 +43,15 @@ describe('Gestionnaires des adhésions', () => {
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/comptes');
     root = harness.routeNativeElement as HTMLElement;
-  });
+  }
 
-  afterEach(() => http.verify());
+  // Les tests partent d'un encadré déplié ; ceux du repli le montent eux-mêmes.
+  beforeEach(async () => mount(true));
+
+  afterEach(() => {
+    http.verify();
+    localStorage.removeItem('tabaxi.encadre.gestionnaires');
+  });
 
   const settle = async () => {
     await harness.fixture.whenStable();
@@ -118,5 +126,40 @@ describe('Gestionnaires des adhésions', () => {
       .flush({ detail: 'Ce compte est désactivé.', code: 'inactive_account' }, { status: 400, statusText: 'Bad Request' });
     await settle();
     expect(root.textContent).toContain('Ce compte est désactivé.');
+  });
+
+  it('se replie et se déplie, en retenant le choix', async () => {
+    managersRequest().flush(PAGE([{ ...ROW, is_manager: true }]));
+    await settle();
+    const toggle = () => root.querySelector('.admin-panel-toggle') as HTMLButtonElement;
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+    toggle().click();
+    await settle();
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    // Replié : le titre, le compteur et le bouton restent, la liste et l'explication disparaissent.
+    expect(root.querySelector('.admin-panel')?.classList).toContain('is-collapsed');
+    expect(root.textContent).toContain('Gestionnaires des adhésions');
+    expect(root.querySelector('.admin-panel-toggle .count')?.textContent).toContain('1');
+    expect(button('Ajouter un gestionnaire')).toBeDefined();
+    expect(root.textContent).not.toContain('Mamadou Diop');
+    expect(root.textContent).not.toContain('Seuls les gestionnaires acceptent');
+    expect(localStorage.getItem('tabaxi.encadre.gestionnaires')).toBe('0');
+    toggle().click();
+    await settle();
+    expect(root.textContent).toContain('Mamadou Diop');
+    expect(localStorage.getItem('tabaxi.encadre.gestionnaires')).toBe('1');
+  });
+
+  it('s’ouvre quand on ajoute un gestionnaire', async () => {
+    managersRequest().flush(PAGE([]));
+    await settle();
+    (root.querySelector('.admin-panel-toggle') as HTMLButtonElement).click();
+    await settle();
+    expect(root.textContent).not.toContain('Aucun gestionnaire pour le moment');
+    button('Ajouter un gestionnaire')!.click();
+    candidatesRequest().flush(PAGE([ROW]));
+    await settle();
+    expect(root.querySelector('.admin-panel-toggle')?.getAttribute('aria-expanded')).toBe('true');
+    expect(root.textContent).toContain('Mamadou Diop');
   });
 });

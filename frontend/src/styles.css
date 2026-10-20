@@ -5284,6 +5284,58 @@ textarea[aria-invalid='true'] {
 .admin-panel .inline-success {
   margin: 14px 0 0;
 }
+/* Encadrés repliables : titre, compteur et flèche forment un seul bouton */
+.admin-panel-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.admin-panel-toggle:hover span:first-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.admin-panel-toggle .count {
+  min-width: 22px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--green-100);
+  color: var(--green-800);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}
+.admin-panel-toggle .chevron {
+  width: 9px;
+  height: 9px;
+  margin-top: -3px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 160ms ease;
+}
+.admin-panel-toggle[aria-expanded='true'] .chevron {
+  margin-top: 3px;
+  transform: rotate(225deg);
+}
+.admin-panel.is-collapsed {
+  padding-bottom: 20px;
+}
+.admin-panel.is-collapsed .admin-panel-head {
+  align-items: center;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.admin-panel.is-collapsed .admin-panel-text h2 {
+  margin: 0;
+}
 @media (max-width: 720px) {
   .admin-panel {
     padding: 18px 16px 4px;

@@ -29,7 +29,9 @@ describe('Invitations en attente', () => {
   let harness: RouterTestingHarness;
   let root: HTMLElement;
 
+  // Les tests partent d'un encadré déplié ; celui du repli le replie lui-même.
   beforeEach(async () => {
+    localStorage.setItem('tabaxi.encadre.invitations-en-attente', '1');
     TestBed.configureTestingModule({
       providers: [provideRouter([{ path: 'comptes', component: Host }]), provideHttpClient(), provideHttpClientTesting()],
     });
@@ -39,7 +41,10 @@ describe('Invitations en attente', () => {
     root = harness.routeNativeElement as HTMLElement;
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    localStorage.removeItem('tabaxi.encadre.invitations-en-attente');
+  });
 
   const settle = async () => {
     await harness.fixture.whenStable();
@@ -54,6 +59,23 @@ describe('Invitations en attente', () => {
     expect(root.textContent).toContain('erreur@gmal.com');
     expect(root.textContent).toContain('par Ibrahima Sow');
     expect(root.textContent).toContain('Expirée');
+  });
+
+  it('se replie : titre, compteur et bouton restent, la liste disparaît', async () => {
+    http.expectOne(LIST).flush([ITEM]);
+    await settle();
+    const toggle = () => root.querySelector('.admin-panel-toggle') as HTMLButtonElement;
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+    toggle().click();
+    await settle();
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    expect(root.querySelector('.admin-panel-toggle .count')?.textContent).toContain('1');
+    expect(root.textContent).toContain('Inviter au bureau');
+    expect(root.textContent).not.toContain('erreur@gmal.com');
+    expect(localStorage.getItem('tabaxi.encadre.invitations-en-attente')).toBe('0');
+    toggle().click();
+    await settle();
+    expect(root.textContent).toContain('erreur@gmal.com');
   });
 
   it('dit qu’il n’y en a aucune', async () => {

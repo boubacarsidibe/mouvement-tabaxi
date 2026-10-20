@@ -100,7 +100,7 @@ class TerritorySummaryView(APIView):
 
     Coordonnateurs : membres du bureau (coordonnateurs et fondateurs) actifs qui ont accepté leur invitation, y
     compris ceux qui ne sont rattachés à aucune localité. Membres : membres simples actifs. Les invitations en
-    attente ne comptent pas ; leur nombre est donné à part, aux fondateurs seulement.
+    attente ne comptent pas ; leur nombre est donné à part, au développeur seulement.
     """
 
     permission_classes = [IsBureau]
@@ -115,7 +115,7 @@ class TerritorySummaryView(APIView):
             {
                 'coordinators': active.filter(user__role__in=BUREAU_ROLES).count(),
                 'members': active.filter(user__role=User.Role.MEMBRE).count(),
-                'pending_invitations': len(pending_invitations()) if request.user.is_founder else 0,
+                'pending_invitations': len(pending_invitations()) if request.user.is_developer else 0,
             }
         )
 
