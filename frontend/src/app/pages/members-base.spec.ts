@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { AuthService } from '../core/auth.service';
-import { TEST_COORDINATOR, TEST_FOUNDER, TEST_MANAGER } from '../core/testing';
+import { TEST_COORDINATOR, TEST_DEVELOPER, TEST_FOUNDER, TEST_MANAGER } from '../core/testing';
 import { MemberDetail, MembersList } from './members-base';
 
 const TERRITORY = { id: 4, name: 'Pikine', kind: 'commune', kind_label: 'Commune', path: 'Sénégal › Dakar › Pikine' };
@@ -587,6 +587,53 @@ describe('Fiche d’un membre', () => {
     });
     expect(root.textContent).toContain('Non communiqué');
     expect(root.textContent).not.toContain('null');
+  });
+
+  it('le développeur voit la carte et le dossier complet d’un compte', async () => {
+    const developer_file = {
+      account: {
+        is_active: true,
+        role: 'membre',
+        role_label: 'Membre simple',
+        is_manager: false,
+        is_developer: false,
+        territory_path: 'Sénégal › Dakar › Pikine',
+        date_joined: '2026-03-12T10:00:00Z',
+        last_login: null,
+        has_password: true,
+      },
+      rules_accepted_at: '2026-03-12T10:05:00Z',
+      file_created_at: '2026-03-12T10:05:00Z',
+      application: {
+        reference: 'TAB-2026-00012',
+        status_label: 'Inscrite',
+        profession: 'Enseignante',
+        motivation: 'Je veux aider ma commune.',
+        created_at: '2026-03-10T09:00:00Z',
+        consent_at: '2026-03-10T09:00:00Z',
+        decided_at: '2026-03-11T09:00:00Z',
+        rejection_reason: '',
+        internal_note: 'À suivre.',
+      },
+      activities: [
+        { title: 'Atelier lecture', program: 'Lecture pour tous', starts_at: '2026-06-02T10:00:00Z', registered_at: '2026-05-20T10:00:00Z', attended: true },
+      ],
+    };
+    await open(TEST_DEVELOPER, { ...RECORD, developer_file });
+    expect(root.textContent).toContain('Dossier complet');
+    expect(root.querySelector('app-member-card')).not.toBeNull();
+    expect(root.textContent).toContain('Jamais connecté');
+    expect(root.textContent).toContain('Enseignante');
+    expect(root.textContent).toContain('Je veux aider ma commune.');
+    expect(root.textContent).toContain('À suivre.');
+    expect(root.textContent).toContain('Atelier lecture');
+    expect(root.textContent).toContain('Présent');
+  });
+
+  it('personne d’autre n’a le dossier complet', async () => {
+    await open(TEST_FOUNDER, { ...RECORD, developer_file: null });
+    expect(root.textContent).not.toContain('Dossier complet');
+    expect(root.querySelector('app-member-card')).toBeNull();
   });
 
   it('ne propose pas de révoquer un autre membre fondateur, et explique pourquoi', async () => {

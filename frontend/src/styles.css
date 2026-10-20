@@ -5435,3 +5435,55 @@ textarea[aria-invalid='true'] {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Dossier complet du développeur, sous la fiche d'un compte */
+.dev-file {
+  margin-top: 20px;
+  padding: 22px 26px 18px;
+}
+.dev-file .panel-title {
+  margin-bottom: 4px;
+}
+.dev-file h3.section-label {
+  margin: 20px 0 10px;
+  text-align: left;
+}
+.dev-file-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 380px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.dev-file .profile-field dd.dev-file-text {
+  font-weight: 500;
+  white-space: pre-line;
+}
+.dev-file-activities {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dev-file-activities li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 0;
+}
+.dev-file-activities li + li {
+  border-top: 1px solid var(--line);
+}
+.dev-file-activities small {
+  display: block;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+@media (max-width: 900px) {
+  .dev-file {
+    padding: 18px 16px 14px;
+  }
+  .dev-file-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

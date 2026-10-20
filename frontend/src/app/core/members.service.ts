@@ -52,6 +52,43 @@ export interface MemberRecord extends ListedMember {
   can_set_manager: boolean;
   /** Tout le bureau modifie la fiche d'un autre coordonnateur ; jamais celle d'un fondateur ni la sienne. */
   can_edit: boolean;
+  /** Dossier complet du compte : le développeur seul le reçoit (`null` sinon). */
+  developer_file: DeveloperFile | null;
+}
+
+/** Ce que le développeur voit en plus : état du compte, demande d'origine, activités. */
+export interface DeveloperFile {
+  account: {
+    is_active: boolean;
+    role: string;
+    role_label: string;
+    is_manager: boolean;
+    is_developer: boolean;
+    territory_path: string | null;
+    date_joined: string;
+    last_login: string | null;
+    has_password: boolean;
+  };
+  rules_accepted_at: string | null;
+  file_created_at: string;
+  application: {
+    reference: string | null;
+    status_label: string;
+    profession: string;
+    motivation: string;
+    created_at: string;
+    consent_at: string;
+    decided_at: string | null;
+    rejection_reason: string;
+    internal_note: string;
+  } | null;
+  activities: {
+    title: string;
+    program: string;
+    starts_at: string;
+    registered_at: string | null;
+    attended: boolean;
+  }[];
 }
 
 /** Ce que le bureau peut changer sur la fiche d'un coordonnateur. */
