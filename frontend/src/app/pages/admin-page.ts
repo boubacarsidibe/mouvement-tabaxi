@@ -7,6 +7,7 @@ import { ActivityAttendance, ActivityDetail, ActivityForm, ActivityReport } from
 import { Dashboard } from './dashboard';
 import { InviteForm } from './invite-form';
 import { ManagersPanel } from './managers-panel';
+import { PendingInvitations } from './pending-invitations';
 import { MemberDetail, MembersList } from './members-base';
 import { ProgramDetail, ProgramForm, ProgramsList } from './programs-bureau';
 import { RequestDetail, RequestsList } from './requests-review';
@@ -21,6 +22,7 @@ import { TerritoriesManager } from './territories-bureau';
     RequestDetail,
     InviteForm,
     ManagersPanel,
+    PendingInvitations,
     MembersList,
     MemberDetail,
     AuditJournal,
@@ -113,6 +115,9 @@ import { TerritoriesManager } from './territories-bureau';
           @if (view === 'accounts') {
             @if (auth.isDeveloper()) {
               <app-managers-panel />
+            }
+            @if (auth.isFounder() || auth.isDeveloper()) {
+              <app-pending-invitations />
             }
             <app-members-list kind="accounts" />
           }

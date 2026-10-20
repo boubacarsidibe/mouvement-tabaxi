@@ -9,7 +9,7 @@ from rest_framework.views import APIView
 
 from core.mail import EmailNotSent
 
-from . import invitations, lockout, password_reset
+from . import invitations, lockout, password_reset, pending
 from .models import User
 from .permissions import IsFounder, IsFounderOrDeveloper
 from .serializers import (
@@ -194,6 +194,28 @@ class InvitationCreateView(APIView):
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
         return Response(InvitationDetailSerializer(user).data, status=status.HTTP_201_CREATED)
+
+
+class PendingInvitationsView(APIView):
+    """Invitations au bureau que la personne n'a pas encore acceptées (fondateurs et développeur)."""
+
+    permission_classes = [IsFounderOrDeveloper]
+
+    def get(self, request):
+        return Response([pending.describe(user, link) for user, link in pending.pending_invitations()])
+
+
+class InvitationCancelView(APIView):
+    """Annule une invitation en attente : le compte vide est supprimé, la personne peut être invitée de nouveau."""
+
+    permission_classes = [IsFounderOrDeveloper]
+
+    def post(self, request, ref):
+        try:
+            pending.cancel_invitation(ref, by=request.user)
+        except pending.CancelRefused as refusal:
+            return Response({'detail': refusal.detail, 'code': refusal.code}, status=refusal.status)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class InvitationCheckView(APIView):

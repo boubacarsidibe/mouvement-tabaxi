@@ -22,6 +22,22 @@ export interface InvitationInfo {
   territory_name: string | null;
 }
 
+/** Invitation envoyée et pas encore acceptée. L'identifiant ne permet pas d'utiliser le lien. */
+export interface PendingInvitation {
+  id: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  role: string;
+  role_label: string;
+  territory: string | null;
+  /** Absent pour une invitation envoyée par le développeur. */
+  invited_by: string | null;
+  created_at: string;
+  expires_at: string;
+  expired: boolean;
+}
+
 /** Invitation au bureau : envoi par un fondateur, puis acceptation par la personne invitée. */
 @Injectable({ providedIn: 'root' })
 export class InvitationService {
@@ -29,6 +45,15 @@ export class InvitationService {
 
   send(draft: InvitationDraft): Promise<InvitationInfo> {
     return firstValueFrom(this.http.post<InvitationInfo>('/api/auth/invitations/', draft));
+  }
+
+  pending(): Promise<PendingInvitation[]> {
+    return firstValueFrom(this.http.get<PendingInvitation[]>('/api/auth/invitations/pending/'));
+  }
+
+  /** Annule une invitation jamais acceptée : le compte vide est supprimé. */
+  async cancel(id: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`/api/auth/invitations/${id}/cancel/`, {}));
   }
 
   /** Le jeton voyage dans le corps de la requête, jamais dans l'adresse. */
