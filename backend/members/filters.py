@@ -30,7 +30,7 @@ DEFAULT_ORDERING = '-date'
 def scoped_members(user):
     """Membres que le bureau peut voir : tout pour un fondateur, son territoire et ceux qui en dépendent sinon."""
     queryset = Member.objects.select_related('user__territory__parent__parent')
-    return scope_queryset(queryset, user, 'user__territory')
+    return scope_queryset(queryset, user, 'user__territory', adhesions=True)
 
 
 def read_roles(params):

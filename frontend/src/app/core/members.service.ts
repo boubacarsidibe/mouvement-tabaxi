@@ -14,7 +14,8 @@ export interface ListedMember {
   number: string;
   first_name: string;
   last_name: string;
-  email: string;
+  /** Courriel : le serveur ne l'envoie pas pour un membre du bureau à qui n'a pas à le voir (`null`). */
+  email: string | null;
   role: string;
   role_label: string;
   territory: TerritorySummary | null;
@@ -39,8 +40,8 @@ export interface StatusChange {
 
 /** Fiche d'un membre. L'historique des statuts n'est envoyé qu'à qui peut changer ce statut (`null` sinon). */
 export interface MemberRecord extends ListedMember {
-  phone: string;
-  address: string;
+  phone: string | null;
+  address: string | null;
   photo_url: string | null;
   status_history: StatusChange[] | null;
   /** Fondateur : tout compte ; coordonnateur : les membres simples de sa zone ; jamais son propre compte. */

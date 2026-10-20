@@ -12,6 +12,7 @@ from .models import Member, MemberStatusChange
 from .photos import prepare_photo
 from .erasure import can_erase
 from .managers import can_set_manager
+from .privacy import can_see_contact
 from .status import can_change_status
 
 PHONE_FORMAT = RegexValidator(
@@ -190,6 +191,18 @@ class MemberListSerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
+    #: Champs de coordonnées, retirés quand le lecteur n'a pas à les voir.
+    CONTACT_FIELDS = ('email',)
+
+    def to_representation(self, member):
+        data = super().to_representation(member)
+        request = self.context.get('request')
+        if request is None or not can_see_contact(request.user, member):
+            for field in self.CONTACT_FIELDS:
+                if field in data:
+                    data[field] = None
+        return data
+
 
 class MemberStatusChangeSerializer(serializers.ModelSerializer):
     from_status_label = serializers.CharField(source='get_from_status_display', read_only=True)
@@ -223,6 +236,7 @@ class MemberDetailSerializer(MemberListSerializer):
     can_change_status = serializers.SerializerMethodField()
     can_erase = serializers.SerializerMethodField()
     can_set_manager = serializers.SerializerMethodField()
+    CONTACT_FIELDS = ('email', 'phone', 'address')
 
     class Meta(MemberListSerializer.Meta):
         fields = MemberListSerializer.Meta.fields + (

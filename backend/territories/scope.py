@@ -33,11 +33,15 @@ def ancestor_ids(territory):
     return ids
 
 
-def visible_territory_ids(user):
-    """Territoires que l'utilisateur peut voir au bureau ; None signifie « tous »."""
+def visible_territory_ids(user, *, adhesions=False):
+    """Territoires que l'utilisateur peut voir au bureau ; None signifie « tous ».
+
+    ``adhesions=True`` pour les demandes et les membres : un gestionnaire des adhésions y voit tout. Les
+    programmes et les localités gardent le périmètre territorial de la personne.
+    """
     if not user.is_authenticated:
         return set()
-    if user.sees_all:
+    if user.sees_all or (adhesions and user.sees_all_adhesions):
         return None
     if user.is_bureau and user.territory_id:
         return subtree_ids(user.territory)
@@ -50,9 +54,9 @@ def visible_territories(user):
     return queryset if ids is None else queryset.filter(pk__in=ids)
 
 
-def scope_queryset(queryset, user, field='territory'):
+def scope_queryset(queryset, user, field='territory', *, adhesions=False):
     """Restreint une liste aux objets rattachés à un territoire visible par l'utilisateur."""
-    ids = visible_territory_ids(user)
+    ids = visible_territory_ids(user, adhesions=adhesions)
     if ids is None:
         return queryset
     return queryset.filter(**{f'{field}__in': ids})

@@ -365,7 +365,7 @@ const REASON_REQUIRED: Partial<Record<MemberStatus, string>> = {
           <dl class="detail-list">
             <div>
               <dt>Courriel</dt>
-              <dd>{{ person.email }}</dd>
+              <dd>{{ person.email || 'Non communiqué' }}</dd>
             </div>
             <div>
               <dt>Téléphone</dt>
