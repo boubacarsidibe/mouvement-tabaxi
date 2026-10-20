@@ -4,6 +4,7 @@ from django.db.models import Count, IntegerField, OuterRef, ProtectedError, Subq
 from django.db.models.functions import Coalesce
 from rest_framework import generics, status
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.views import APIView
 from rest_framework.permissions import SAFE_METHODS, AllowAny, BasePermission
 from rest_framework.response import Response
 
@@ -81,12 +82,42 @@ def count_of(model, field, **filters):
 def with_usage(queryset):
     """Territoires avec ce qui y est rattaché directement : membres, coordonnateurs, programmes, demandes, territoires."""
     return queryset.annotate(
-        members_count=count_of(User, 'territory', role=User.Role.MEMBRE),
-        coordinators_count=count_of(User, 'territory', role__in=BUREAU_ROLES),
+        # Effectifs affichés : membres actifs, comme dans les bases. La suppression, elle, compte tout le monde.
+        members_count=count_of(User, 'territory', role=User.Role.MEMBRE, member__status='actif'),
+        attached_users_count=count_of(User, 'territory'),
+        # Les membres du bureau qui ont accepté leur invitation (dossier de membre) : comme dans les bases.
+        coordinators_count=count_of(User, 'territory', role__in=BUREAU_ROLES, member__status='actif'),
+        # Invitées mais jamais acceptées : pas encore membres du bureau, mais elles retiennent la localité.
+        pending_invitations_count=count_of(User, 'territory', role__in=BUREAU_ROLES, member__isnull=True),
         programs_count=count_of(Program, 'territory'),
         applications_count=count_of(Application, 'territory'),
         children_count=count_of(Territory, 'parent'),
     )
+
+
+class TerritorySummaryView(APIView):
+    """Effectifs affichés en tête de l'écran des localités, les mêmes que ceux des bases et du tableau de bord.
+
+    Coordonnateurs : membres du bureau (coordonnateurs et fondateurs) actifs qui ont accepté leur invitation, y
+    compris ceux qui ne sont rattachés à aucune localité. Membres : membres simples actifs. Les invitations en
+    attente ne comptent pas ; leur nombre est donné à part, aux fondateurs seulement.
+    """
+
+    permission_classes = [IsBureau]
+
+    def get(self, request):
+        from accounts.pending import pending_invitations
+        from members.filters import scoped_members
+        from members.models import Member
+
+        active = scoped_members(request.user).filter(status=Member.Status.ACTIF)
+        return Response(
+            {
+                'coordinators': active.filter(user__role__in=BUREAU_ROLES).count(),
+                'members': active.filter(user__role=User.Role.MEMBRE).count(),
+                'pending_invitations': len(pending_invitations()) if request.user.is_founder else 0,
+            }
+        )
 
 
 class FounderWrites(BasePermission):
@@ -108,7 +139,7 @@ def deletion_obstacle(territory):
     if territory.users.filter(role=User.Role.MEMBRE).exists():
         reasons.append('des membres y sont rattachés')
     if territory.users.filter(role__in=BUREAU_ROLES).exists():
-        reasons.append('des coordonnateurs y sont rattachés')
+        reasons.append('des coordonnateurs y sont rattachés (ou invités)')
     if territory.programs.exists():
         reasons.append('des programmes y sont rattachés')
     if territory.applications.exists():
