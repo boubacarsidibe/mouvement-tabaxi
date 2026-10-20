@@ -104,8 +104,16 @@ class User(AbstractUser):
 
     @property
     def sees_all(self):
-        """Voit tous les territoires : fondateurs, gestionnaires et développeur."""
-        return self.is_founder or self.is_manager or self.is_developer
+        """Voit tous les territoires (programmes, localités, tableau de bord) : fondateurs et développeur."""
+        return self.is_founder or self.is_developer
+
+    @property
+    def sees_all_adhesions(self):
+        """Voit les demandes et les membres de tous les territoires : fondateurs, gestionnaires et développeur.
+
+        Un gestionnaire reste coordonnateur : pour les programmes et les localités, son périmètre est le sien.
+        """
+        return self.sees_all or self.is_manager
 
     @property
     def is_bureau(self):

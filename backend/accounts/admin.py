@@ -17,7 +17,7 @@ class TabaxiUserAdmin(UserAdmin):
     fieldsets = (
         (None, {'fields': ('email', 'password')}),
         ('Identité', {'fields': ('first_name', 'last_name')}),
-        ('Rôle et droits', {'fields': ('role', 'territory', 'is_active', 'is_developer', 'is_staff', 'is_superuser', 'groups', 'user_permissions')}),
+        ('Rôle et droits', {'fields': ('role', 'territory', 'is_active', 'is_developer', 'is_manager', 'is_staff', 'is_superuser', 'groups', 'user_permissions')}),
         ('Dates', {'fields': ('last_login', 'date_joined')}),
     )
     def save_model(self, request, obj, form, change):
@@ -26,7 +26,7 @@ class TabaxiUserAdmin(UserAdmin):
             Member.objects.get_or_create(user=obj)  # un compte du bureau a son dossier et sa carte
 
     def get_readonly_fields(self, request, obj=None):
-        readonly = super().get_readonly_fields(request, obj)
+        readonly = (*super().get_readonly_fields(request, obj), 'is_developer', 'is_manager')
         # Pour un membre, l'accès suit son statut : on le change depuis la fiche du membre.
         if obj is not None and hasattr(obj, 'member'):
             readonly = (*readonly, 'is_active')

@@ -531,6 +531,20 @@ describe('Fiche d’un membre', () => {
     expect(button('Supprimer le compte')).toBeUndefined();
   });
 
+  it('n’affiche pas les coordonnées que le serveur ne communique pas', async () => {
+    await open(TEST_COORDINATOR, {
+      ...RECORD,
+      role: 'coordonnateur',
+      email: null,
+      phone: null,
+      address: null,
+      can_change_status: false,
+      status_history: null,
+    });
+    expect(root.textContent).toContain('Non communiqué');
+    expect(root.textContent).not.toContain('null');
+  });
+
   it('ne propose pas de révoquer un autre membre fondateur, et explique pourquoi', async () => {
     await open(TEST_FOUNDER, { ...RECORD, role: 'fondateur', role_label: 'Membre fondateur', can_change_status: false });
     expect(root.querySelector('.decision-panel')).toBeNull();

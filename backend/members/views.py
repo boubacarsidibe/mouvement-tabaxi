@@ -16,6 +16,7 @@ from audit.exports import export_list
 from .filters import describe_filters, filter_members, order_members, read_roles, scoped_members
 from .erasure import ErasureRefused, erase_account
 from .managers import ManagerRefused, set_manager
+from .privacy import can_see_contact
 from .registration import LinkProblem, check_link, complete_registration
 from .serializers import (
     ErasureSerializer,
@@ -157,7 +158,7 @@ class MemberExportView(APIView):
                 member.number,
                 member.user.last_name,
                 member.user.first_name,
-                member.user.email,
+                member.user.email if can_see_contact(request.user, member) else '',
                 member.user.get_role_display(),
                 member.user.territory.name if member.user.territory else 'Tous les territoires',
                 member.joined_on,

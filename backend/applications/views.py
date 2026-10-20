@@ -37,7 +37,7 @@ def founders_queryset():
 
 def readable_applications(user):
     """Demandes que la personne connectée peut consulter : toutes pour qui voit tout, sinon celles de sa zone."""
-    return scope_queryset(founders_queryset(), user, 'territory')
+    return scope_queryset(founders_queryset(), user, 'territory', adhesions=True)
 
 
 class ApplicationListCreateView(generics.ListCreateAPIView):
@@ -154,7 +154,9 @@ class DecisionView(APIView):
                 },
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
-        return Response(ApplicationSerializer(founders_queryset().get(pk=application.pk)).data)
+        return Response(
+            ApplicationSerializer(founders_queryset().get(pk=application.pk), context={'request': self.request}).data
+        )
 
 
 class AcceptView(DecisionView):

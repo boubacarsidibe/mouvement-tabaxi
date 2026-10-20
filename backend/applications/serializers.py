@@ -95,6 +95,14 @@ class ApplicationSerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get('request')
+        # La note interne est celle des gestionnaires : les autres membres du bureau ne la lisent pas.
+        if request is None or not request.user.can_manage_accounts:
+            data['internal_note'] = ''
+        return data
+
     def get_decided_by(self, application):
         decider = shown_author(application.decided_by)
         return DeciderSerializer(decider).data if decider else None
