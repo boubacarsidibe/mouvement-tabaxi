@@ -15,4 +15,10 @@ describe('Configuration de production', () => {
     expect(production.optimization.styles.minify).toBe(true);
     expect(production.optimization.fonts).toBe(true);
   });
+
+  it('écrit en dur les pages publiques (site statique pré-rendu) pour Google', () => {
+    const options = angularConfig.projects.frontend.architect.build.options;
+    expect(options.outputMode).toBe('static');
+    expect(options.server).toBe('src/main.server.ts');
+  });
 });

@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, input } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Component, OnInit, PLATFORM_ID, inject, input } from '@angular/core';
 import { CommunityService } from '../core/community.service';
 
 /**
@@ -49,8 +50,10 @@ import { CommunityService } from '../core/community.service';
 export class WhatsappLink implements OnInit {
   protected readonly community = inject(CommunityService);
   readonly variant = input<'card' | 'nav' | 'button'>('card');
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
   ngOnInit(): void {
-    void this.community.load();
+    // Pas de lecture à la construction du site : le lien n'est pas écrit en dur dans le HTML des pages publiques.
+    if (this.browser) void this.community.load();
   }
 }

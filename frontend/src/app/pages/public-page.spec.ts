@@ -86,4 +86,49 @@ describe('Page d’accueil', () => {
     expect(page.querySelector('.whatsapp-card')).toBeNull();
     expect(links().some((href) => href.includes('whatsapp'))).toBe(false);
   });
+
+  describe('référencement', () => {
+    beforeEach(async () => {
+      await answerCommunity(WHATSAPP);
+    });
+
+    it('a un seul titre principal, qui nomme le mouvement', () => {
+      const titles = page.querySelectorAll('h1');
+      expect(titles.length).toBe(1);
+      expect(titles[0].textContent).toContain('Mouvement TABAXI');
+    });
+
+    it('ne saute aucun niveau de titre', () => {
+      const levels = [...page.querySelectorAll('h1, h2, h3, h4')].map((title) =>
+        Number(title.tagName.slice(1)),
+      );
+      expect(levels[0]).toBe(1);
+      levels.forEach((level, index) => {
+        if (index > 0) expect(level - levels[index - 1], `titre n° ${index + 1}`).toBeLessThanOrEqual(1);
+      });
+    });
+
+    it('décrit chaque image, et charge l’illustration de l’accueil en priorité avec sa taille', () => {
+      for (const image of page.querySelectorAll('img')) {
+        expect(image.getAttribute('alt')?.trim(), image.getAttribute('src') ?? '').toBeTruthy();
+      }
+      const hero = page.querySelector('.public-hero-art')!;
+      expect(hero.getAttribute('fetchpriority')).toBe('high');
+      expect(hero.getAttribute('width')).toBe('1800');
+      expect(hero.getAttribute('height')).toBe('675');
+      expect(page.querySelector('.public-footer img')?.getAttribute('loading')).toBe('lazy');
+    });
+
+    it('explique comment adhérer et répond aux questions courantes, avec des liens explicites', () => {
+      const steps = page.querySelectorAll('#comment-adherer ol > li');
+      expect(steps.length).toBe(3);
+      expect(page.querySelectorAll('#questions article').length).toBeGreaterThanOrEqual(5);
+      const join = page.querySelector('#comment-adherer a[href="/adherer"]');
+      expect(join?.textContent).toContain('demande d’adhésion');
+      expect(page.querySelector('#questions a[href="/confidentialite"]')?.textContent).toContain(
+        'confidentialité',
+      );
+      expect(page.querySelector('#questions a[href^="mailto:tabaxi.senegal"]')).not.toBeNull();
+    });
+  });
 });

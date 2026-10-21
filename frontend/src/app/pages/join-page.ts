@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Component, PLATFORM_ID, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { readProblem } from '../core/api-problem';
 import { ApplicationService } from '../core/applications.service';
@@ -176,7 +177,8 @@ export class JoinPage {
   protected readonly territoryError = signal('');
 
   constructor() {
-    void this.loadTerritories();
+    // Pas de lecture à la construction du site : la page écrite en dur n'a pas de liste, le navigateur la charge.
+    if (isPlatformBrowser(inject(PLATFORM_ID))) void this.loadTerritories();
   }
 
   /** Localités de la liste publique : régions, chacune avec ses communes. */

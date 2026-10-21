@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -194,5 +195,26 @@ describe('Formulaire de demande d’adhésion', () => {
     harness.detectChanges();
     expect(root.querySelectorAll('optgroup').length).toBe(2);
     expect(root.textContent).not.toContain('n’a pas pu être chargée');
+  });
+});
+
+describe('Formulaire d’adhésion à la construction du site', () => {
+  it('ne lit pas les localités : la page écrite en dur n’y affiche pas d’erreur', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'adherer', component: JoinPage, data: { mode: 'request' } }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: PLATFORM_ID, useValue: 'server' },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/adherer');
+    http.expectNone('/api/territories/');
+    const page = harness.routeNativeElement as HTMLElement;
+    expect(page.querySelector('.field-error')).toBeNull();
+    expect(page.querySelector('h1')?.textContent).toContain('Présentez-vous');
+    http.verify();
   });
 });

@@ -8,6 +8,7 @@ import { JoinPage } from './pages/join-page';
 import { PrivacyPage } from './pages/privacy-page';
 import { PublicPage } from './pages/public-page';
 import { RequestStatusPage } from './pages/request-status-page';
+import { SeoData } from './core/seo';
 
 /** Espace membre : toute personne connectée. */
 function member(path: string, view: string, title: string) {
@@ -20,6 +21,27 @@ function member(path: string, view: string, title: string) {
     title,
   };
 }
+
+/**
+ * Pages publiques à référencer : titre, description et adresse canonique pour Google et les réseaux sociaux.
+ * Toute route sans `seo` est servie avec « noindex » (voir `core/seo.ts`) ; ajouter une page ici = l'indexer,
+ * et penser à `public/sitemap.xml` et à `app.routes.server.ts` (pré-rendu).
+ */
+const SEO: Record<'accueil' | 'adherer' | 'confidentialite', SeoData> = {
+  accueil: {
+    description:
+      'Le Mouvement TABAXI rassemble des citoyens engagés au Sénégal. Découvrez le mouvement, ses programmes par territoire et déposez votre demande d’adhésion.',
+    structuredData: true,
+  },
+  adherer: {
+    description:
+      'Demandez à rejoindre le Mouvement TABAXI : un formulaire d’environ trois minutes, une réponse du bureau par courriel, puis votre carte de membre.',
+  },
+  confidentialite: {
+    description:
+      'Ce que le Mouvement TABAXI conserve sur ses membres, pourquoi, qui peut y accéder, et comment exercer vos droits d’accès, de correction et de suppression.',
+  },
+};
 
 const ACCESS = { bureau: bureauGuard, founders: founderGuard, developer: developerGuard };
 
@@ -36,12 +58,17 @@ function bureau(path: string, view: string, title: string, access: keyof typeof 
 }
 
 export const routes: Routes = [
-  { path: '', component: PublicPage, title: 'TABAXI — La voix de nos territoires' },
+  {
+    path: '',
+    component: PublicPage,
+    data: { seo: SEO.accueil },
+    title: 'Mouvement TABAXI — Mouvement citoyen au Sénégal',
+  },
   {
     path: 'adherer',
     component: JoinPage,
-    data: { mode: 'request' },
-    title: 'Demande d’adhésion — TABAXI',
+    data: { mode: 'request', seo: SEO.adherer },
+    title: 'Adhérer au Mouvement TABAXI — Demande d’adhésion',
   },
   { path: 'finaliser', component: FinalizePage, title: 'Finaliser mon adhésion — TABAXI' },
   { path: 'adherer/confirmation', component: RequestStatusPage, title: 'Demande reçue — TABAXI' },
@@ -60,7 +87,12 @@ export const routes: Routes = [
   },
   { path: 'nouveau-mot-de-passe', component: ResetPasswordPage, title: 'Nouveau mot de passe — TABAXI' },
   { path: 'invitation', component: InvitationPage, title: 'Invitation au bureau — TABAXI' },
-  { path: 'confidentialite', component: PrivacyPage, title: 'Confidentialité — TABAXI' },
+  {
+    path: 'confidentialite',
+    component: PrivacyPage,
+    data: { seo: SEO.confidentialite },
+    title: 'Confidentialité et données personnelles — Mouvement TABAXI',
+  },
 
   member('membre', 'home', 'Mon espace — TABAXI'),
   member('membre/programmes', 'programs', 'Programmes — TABAXI'),
