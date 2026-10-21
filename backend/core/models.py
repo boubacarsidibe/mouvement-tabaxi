@@ -19,3 +19,18 @@ class StoredFile(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class SiteSetting(models.Model):
+    """Réglage de la plateforme modifiable sans redéploiement (ex. lien du groupe WhatsApp)."""
+
+    key = models.CharField('clé', max_length=60, unique=True)
+    value = models.TextField('valeur', blank=True)
+    updated_at = models.DateTimeField('modifié le', auto_now=True)
+
+    class Meta:
+        verbose_name = 'réglage'
+        verbose_name_plural = 'réglages'
+
+    def __str__(self):
+        return self.key

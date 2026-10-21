@@ -7,6 +7,8 @@ import { ActivityAttendance, ActivityDetail, ActivityForm, ActivityReport } from
 import { Dashboard } from './dashboard';
 import { InviteForm } from './invite-form';
 import { ManagersPanel } from './managers-panel';
+import { WhatsappPanel } from './whatsapp-panel';
+import { WhatsappLink } from '../shared/whatsapp-link';
 import { PendingInvitations } from './pending-invitations';
 import { MemberDetail, MembersList } from './members-base';
 import { ProgramDetail, ProgramForm, ProgramsList } from './programs-bureau';
@@ -22,6 +24,8 @@ import { TerritoriesManager } from './territories-bureau';
     RequestDetail,
     InviteForm,
     ManagersPanel,
+    WhatsappPanel,
+    WhatsappLink,
     PendingInvitations,
     MembersList,
     MemberDetail,
@@ -59,6 +63,7 @@ import { TerritoriesManager } from './territories-bureau';
           }
         </nav>
         <div class="side-profile">
+          <app-whatsapp-link variant="nav" />
           <a routerLink="/membre"><ui-icon name="users" />Mon espace membre</a>
           <div class="side-user">
             <span>{{ auth.initials() }}</span>
@@ -115,6 +120,7 @@ import { TerritoriesManager } from './territories-bureau';
           @if (view === 'accounts') {
             @if (auth.isDeveloper()) {
               <app-managers-panel />
+              <app-whatsapp-panel />
               <app-pending-invitations />
             }
             <app-members-list kind="accounts" />

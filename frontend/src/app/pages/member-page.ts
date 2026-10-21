@@ -8,12 +8,13 @@ import { PHOTO_TOO_LARGE, PhotoService } from '../core/photo.service';
 import { MemberProfile, ProfileService, cardData, formatDate } from '../core/profile.service';
 import { MemberActivity, ProgramsService } from '../core/programs.service';
 import { drawMemberCard } from '../shared/member-card-image';
+import { WhatsappLink } from '../shared/whatsapp-link';
 import { UiIcon } from '../shared/ui-icon';
 import { MemberActivityPage, MemberPrograms } from './member-programs';
 
 @Component({
   selector: 'app-member-page',
-  imports: [RouterLink, UiIcon, MemberCard, DatePipe, MemberPrograms, MemberActivityPage],
+  imports: [RouterLink, UiIcon, MemberCard, DatePipe, MemberPrograms, MemberActivityPage, WhatsappLink],
   template: `
     <main class="workspace-shell">
       <aside class="side-nav" [class.menu-open]="menuOpen()" (click)="closeMenuOnLink($event)">
@@ -70,6 +71,7 @@ import { MemberActivityPage, MemberPrograms } from './member-programs';
             <header class="page-heading">
               <h1>Mon espace</h1>
             </header>
+            <app-whatsapp-link variant="card" />
             <section class="dashboard-summary member-stats" aria-label="Mes chiffres">
               <div>
                 <strong>{{ homeStats().programs }}</strong>

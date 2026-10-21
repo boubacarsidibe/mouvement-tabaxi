@@ -55,12 +55,13 @@ describe('Espace membre : accueil', () => {
 
   afterEach(() => http.verify());
 
-  async function open(programs: object[], profile: object = PROFILE, user = TEST_MEMBER) {
+  async function open(programs: object[], profile: object = PROFILE, user = TEST_MEMBER, whatsapp_url: string | null = null) {
     TestBed.inject(AuthService).signedIn(user);
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/membre');
     root = harness.routeNativeElement as HTMLElement;
     http.expectOne('/api/members/me/').flush(profile);
+    http.expectOne('/api/community/').flush({ whatsapp_url });
     http
       .expectOne((req) => req.url === '/api/member/programs/')
       .flush({ count: programs.length, next: null, previous: null, results: programs });
@@ -79,6 +80,22 @@ describe('Espace membre : accueil', () => {
     status: 'en_cours',
     status_label: 'En cours',
     activities,
+  });
+
+  it('propose le groupe WhatsApp en haut de l’accueil, pour tous les profils', async () => {
+    const link = 'https://chat.whatsapp.com/AbCdEfGhIjKlMnOpQrStUv';
+    await open([], PROFILE, TEST_MEMBER, link);
+    const card = root.querySelector('.whatsapp-card');
+    expect(card).not.toBeNull();
+    expect(card?.querySelector('a')?.getAttribute('href')).toBe(link);
+    // Avant les chiffres de l'espace : visible sans faire défiler.
+    const stats = root.querySelector('.member-stats') as HTMLElement;
+    expect(card!.compareDocumentPosition(stats) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('n’affiche aucun encadré WhatsApp tant que le lien n’est pas réglé', async () => {
+    await open([]);
+    expect(root.querySelector('.whatsapp-card')).toBeNull();
   });
 
   it('montre mon coordonnateur réel', async () => {
