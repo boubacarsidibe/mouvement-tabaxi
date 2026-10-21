@@ -65,6 +65,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Le 
 - Le compte d'un membre fondateur ne peut plus être suspendu ni radié depuis la plateforme, même par un autre fondateur ; sa fiche l'explique. Pour ce cas rare, le développeur dispose de `python manage.py statut_compte` (motif obligatoire, historique de la fiche sans nom d’auteur).
 - Journal des actions réservé au compte développeur (`python manage.py compte_developpeur <courriel>`) : les fondateurs ne le voient plus (menu, tableau de bord, API). Les actions du développeur n'apparaissent nulle part : ni au journal, ni dans son export, ni comme auteur d'un changement de statut ou d'une décision sur une demande.
 - Référencement : l'accueil, la demande d'adhésion et la confidentialité sont pré-rendues dans le HTML (Google lit leur contenu sans JavaScript) ; titre, description, adresse canonique, aperçu de partage (Open Graph, Twitter Card, image 1200 × 630) et données structurées de l'organisation (nom, logo, courriel de contact) ; `robots.txt`, `sitemap.xml` et en-tête `noindex` pour l'espace connecté et les pages à lien personnel ; l'accueil gagne les étapes de l'adhésion et des questions fréquentes (texte tiré de ce que le site dit déjà) ; illustration d'accueil en WebP. Voir `docs/REFERENCEMENT.md`.
+- Vérification de propriété de Google Search Console : fichier `public/google63c3b88ee041384e.html` et balise `google-site-verification` dans `index.html`, à laisser en place.
 
 ### Modifié
 
