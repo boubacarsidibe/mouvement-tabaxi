@@ -1,0 +1,17 @@
+# Mouvement TABAXI : les pages publiques sont à indexer, l'espace connecté ne l'est pas.
+User-agent: *
+Allow: /
+
+# Espace membre et bureau (connexion obligatoire), pages à lien personnel, API.
+Disallow: /membre
+Disallow: /bureau
+Disallow: /finaliser
+Disallow: /invitation
+Disallow: /nouveau-mot-de-passe
+Disallow: /adherer/confirmation
+Disallow: /api/
+
+# /connexion et /mot-de-passe-oublie ne sont volontairement pas interdits ici : ils sont liés depuis les pages
+# publiques, et Google ne peut lire leur « noindex » (balise et en-tête) que s'il a le droit de les ouvrir.
+
+Sitemap: https://mouvement-tabaxi-app.vercel.app/sitemap.xml

@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Component } from '@angular/core';
+import { Component, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CommunityService } from '../core/community.service';
 import { WhatsappLink } from './whatsapp-link';
@@ -70,5 +70,19 @@ describe('Lien du groupe WhatsApp', () => {
     await saving;
     expect(service.whatsapp()).toBe(LINK);
     expect(root).toBeDefined();
+  });
+});
+
+describe('Lien du groupe WhatsApp à la construction du site', () => {
+  it('ne lit rien auprès du serveur : le lien n’est pas écrit dans le HTML des pages publiques', () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: PLATFORM_ID, useValue: 'server' }],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+    http.expectNone('/api/community/');
+    expect(fixture.nativeElement.querySelectorAll('a').length).toBe(0);
+    http.verify();
   });
 });
