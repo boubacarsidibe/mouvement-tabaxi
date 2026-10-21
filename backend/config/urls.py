@@ -4,10 +4,12 @@ from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 
-from core.views import health
+from core.views import CommunityView, WhatsAppLinkView, health
 
 api_patterns = [
     path('health/', health, name='health'),
+    path('community/', CommunityView.as_view(), name='community'),
+    path('community/whatsapp/', WhatsAppLinkView.as_view(), name='community-whatsapp'),
     path('auth/', include('accounts.urls')),
     path('territories/', include('territories.urls')),
     path('applications/', include('applications.urls')),

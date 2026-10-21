@@ -45,6 +45,7 @@ PUBLIC_ROUTES = {
     'api/auth/password/forgot/',
     'api/auth/password/reset/',
     'api/auth/password/reset/check/',
+    'api/community/',  # lien du groupe WhatsApp, montré à tout le monde ; le réglage (PUT) est réservé au développeur
     'api/health/',
     'api/registration/',
     'api/registration/check/',
@@ -156,6 +157,11 @@ class DecisionRightsTests(RightsTestCase):
     def test_invitations_en_attente(self):
         self.check('get', '/api/auth/invitations/pending/', {DEVELOPER})
         self.check('post', f'/api/auth/invitations/{self.pending_link.token_digest[:24]}/cancel/', {DEVELOPER})
+
+    def test_lien_du_groupe_whatsapp(self):
+        # Lecture : tout le monde, même sans connexion ; réglage : le développeur seul.
+        self.check('get', '/api/community/', set(ALL))
+        self.check('put', '/api/community/whatsapp/', {DEVELOPER}, {'url': 'https://chat.whatsapp.com/AbCdEfGhIjKlMnOpQrStUv'})
 
     def test_journal_des_actions_reserve_au_developpeur(self):
         for url in ('/api/audit/', '/api/audit/actors/', '/api/audit/export/'):

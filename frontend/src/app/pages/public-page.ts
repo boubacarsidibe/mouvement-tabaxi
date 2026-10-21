@@ -1,10 +1,11 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PublicHeader } from '../shared/public-header';
+import { WhatsappLink } from '../shared/whatsapp-link';
 
 @Component({
   selector: 'app-public-page',
-  imports: [PublicHeader, RouterLink],
+  imports: [PublicHeader, RouterLink, WhatsappLink],
   template: `
     <main class="public-canvas">
       <section class="public-frame home-frame">
@@ -26,6 +27,10 @@ import { PublicHeader } from '../shared/public-header';
           </div>
         </div>
       </section>
+
+      <div class="public-whatsapp">
+        <app-whatsapp-link variant="card" />
+      </div>
 
       <section class="public-actions" id="actions">
         <p class="overline"><span></span>Le mouvement en action</p>

@@ -38,6 +38,8 @@ La marque « gestionnaire » s'ajoute au rôle, elle ne le remplace pas. Un gest
 | Exports Excel | non | non | sa zone | tout | selon la liste | tout |
 | **Journal des actions** | non | non | non | non | non | **oui** |
 | Modifier son profil et sa photo | non | oui | oui | oui | oui | oui |
+| Voir le lien du groupe WhatsApp (`GET /api/community/`) | **oui** | oui | oui | oui | oui | oui |
+| **Régler ou retirer le lien du groupe WhatsApp** (`PUT /api/community/whatsapp/`) | non | non | non | non | non | **oui** |
 
 « Sa zone » : son territoire et ceux qui en dépendent. Hors de sa zone, un élément est introuvable (404), pas seulement interdit.
 
@@ -53,6 +55,8 @@ Protections propres au compte d'un fondateur ou d'un gestionnaire : un gestionna
 | Boutons Suspendre, Radier, Rendre actif, Supprimer le compte | gestionnaires, développeur (le serveur dit s'ils s'affichent : `can_change_status`, `can_erase`) | `IsAccountManager` et règles de cible |
 | Menu « Comptes d'accès » et bouton Inviter | fondateurs, développeur | `IsFounderOrDeveloper` : 403 sinon |
 | Encadrés « Gestionnaires des adhésions » et « Invitations en attente » | développeur | `IsDeveloperAccount` : 403 sinon |
+| Encadré « Groupe WhatsApp » (régler le lien) | développeur | `IsDeveloperAccount` : 403 sinon ; seuls les liens `https://chat.whatsapp.com/…` sont acceptés |
+| Carte « Rejoindre le groupe WhatsApp » (page d'accueil publique et accueil membre), ligne « Groupe WhatsApp » (menu du bureau) | tout le monde, connecté ou non | voulu public : la route est dans `PUBLIC_ROUTES`. Le lien est en base (`SiteSetting`), jamais dans le code ; seul le développeur le règle |
 | Qui est gestionnaire (badge, filtre) | développeur | le serveur envoie `is_manager` faux aux autres et ignore le filtre |
 | Ajouter, modifier, supprimer une localité | fondateurs | `FounderWrites` : 403 sinon |
 | Demandes d'adhésion en lecture | tout le bureau | `IsBureau` et périmètre |
