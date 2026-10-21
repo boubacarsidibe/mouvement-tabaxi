@@ -11,6 +11,7 @@ Ce que fait le site pour être trouvé sur Google et pour bien s'afficher quand 
 | Données structurées (JSON-LD) | `core/seo.ts`, accueil seulement | `Organization` et `WebSite` : nom, logo, courriel de contact, pays. Rien d'autre que ce que le site publie déjà. |
 | Aperçu de partage | `public/partage-tabaxi.jpg` (1200 × 630) | Logo sur l'illustration de l'accueil ; balises Open Graph et Twitter Card. |
 | `robots.txt`, `sitemap.xml` | `public/` | Les trois pages publiques dans le plan du site. L'espace membre, le bureau, les pages à lien personnel et `/api/` sont interdits d'exploration. |
+| Vérification Google | `public/google63c3b88ee041384e.html` et balise `google-site-verification` dans `src/index.html` | Fichier et balise fournis par Google Search Console pour prouver que le site appartient au mouvement. À laisser en place : Google les revérifie, et les retirer ferait perdre la propriété. |
 | En-tête `X-Robots-Tag: noindex` | `vercel.json` | Pour chaque page privée, en plus de la balise : fonctionne même sans JavaScript. `/connexion` et `/mot-de-passe-oublie` ne sont volontairement pas dans `robots.txt` : Google ne peut lire leur « noindex » que s'il a le droit de les ouvrir. |
 | Pages non pré-rendues | `vercel.json` | Redirigées vers `index.csr.html` (le site sans contenu écrit), au lieu de `index.html` qui est maintenant l'accueil pré-rendue. |
 | Images | `public/hero-tabaxi-*.webp` | L'illustration d'accueil existe en WebP de 900 et 1800 pixels (30 et 80 Ko au lieu de 176 Ko), chargée en priorité, avec sa taille déclarée. |
