@@ -185,7 +185,7 @@ function folded(text: string): string {
                   >
                     Modifier</button
                   ><button
-                    class="row-action"
+                    class="row-action danger"
                     type="button"
                     [attr.aria-label]="'Supprimer ' + item.name"
                     [disabled]="!item.deletable"

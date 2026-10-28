@@ -125,15 +125,15 @@ import { MemberActivityPage, MemberPrograms } from './member-programs';
                     </div>
                   </div>
                   <dl class="profile-fields">
-                    <div class="profile-field">
+                    <div class="profile-field wide">
                       <dt>N° d’adhérent</dt>
-                      <dd>{{ me.number }}</dd>
+                      <dd class="member-number">{{ me.number }}</dd>
                     </div>
                     <div class="profile-field">
                       <dt>Date d’adhésion</dt>
                       <dd>{{ joinedOn() }}</dd>
                     </div>
-                    <div class="profile-field wide">
+                    <div class="profile-field">
                       <dt>Localité</dt>
                       <dd>{{ me.locality || me.territory?.name }}</dd>
                     </div>

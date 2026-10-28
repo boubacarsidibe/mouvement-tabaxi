@@ -189,6 +189,16 @@ describe('Gestion des territoires', () => {
     expect(root.querySelector('.field-error')?.textContent).toContain('Un territoire porte déjà ce nom à cet endroit.');
   });
 
+  it('« Supprimer » a son propre style et ne touche pas « Modifier »', async () => {
+    await open();
+    const remove = button('Supprimer Thiès');
+    const edit = button('Modifier Thiès');
+    expect(remove.classList).toContain('row-action');
+    expect(remove.classList).toContain('danger');
+    expect(edit.classList).not.toContain('danger');
+    expect(edit.nextElementSibling).toBe(remove);
+  });
+
   it('un territoire contenant des membres ne peut pas être supprimé', async () => {
     await open();
     expect(button('Supprimer Pikine').disabled).toBe(true);

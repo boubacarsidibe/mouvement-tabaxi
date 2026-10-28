@@ -106,6 +106,34 @@ describe('Tableau de bord', () => {
     expect(bars).toEqual(['100%', '50%', '0%']);
   });
 
+  it('limite la répartition aux cinq premières localités, sans défilement caché, et renvoie vers la liste complète', async () => {
+    const many = Array.from({ length: 8 }, (_, index) => ({
+      territory: TERRITORY(20 + index, `Commune ${index + 1}`),
+      members: 80 - index * 5,
+      coordinators: 0,
+    }));
+    await open({ ...FOUNDER_DATA, territories: many });
+    expect(root.querySelectorAll('.territory-panel li').length).toBe(5);
+    expect(root.textContent).toContain('Commune 5');
+    expect(root.textContent).not.toContain('Commune 6');
+    const more = root.querySelector('a.territory-more')!;
+    expect(more.getAttribute('href')).toBe('/bureau/territoires');
+    expect(more.textContent).toContain('Voir toutes les localités (8 avec des membres)');
+  });
+
+  it('n’ajoute pas de lien « Voir toutes les localités » quand tout tient dans la carte', async () => {
+    await open();
+    expect(root.querySelectorAll('.territory-panel li').length).toBe(3);
+    expect(root.querySelector('a.territory-more')).toBeNull();
+  });
+
+  it('n’affiche pas de carte « Dernières actions » vide', async () => {
+    await open({ ...FOUNDER_DATA, recent_actions: [] });
+    expect(root.textContent).not.toContain('Dernières actions');
+    expect(root.textContent).not.toContain('Aucune action enregistrée');
+    expect(root.querySelector('a[href="/bureau/journal"]')).toBeNull();
+  });
+
   it('montre les adhésions des douze derniers mois en barres', async () => {
     await open();
     const bars = Array.from(root.querySelectorAll('.bar-chart .bar'));
