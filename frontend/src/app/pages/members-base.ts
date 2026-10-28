@@ -80,64 +80,70 @@ function messageOf(error: unknown): string {
   imports: [FormsModule, RouterLink, DatePipe, ExportButton, UiIcon],
   template: `
     <div class="filter-bar filter-bar-wide">
-      <label
-        ><input
-          [attr.aria-label]="kind() === 'members' ? 'Rechercher un membre' : 'Rechercher un coordonnateur'"
-          placeholder="Rechercher un nom, un courriel, un numéro…"
-          [ngModel]="search()"
-          (ngModelChange)="search.set($event)"
-          (keydown.enter)="reload()"
-      /></label>
-      @if (territoryOptions().length) {
+      <div class="filter-main">
+        <label
+          ><input
+            [attr.aria-label]="kind() === 'members' ? 'Rechercher un membre' : 'Rechercher un coordonnateur'"
+            placeholder="Rechercher un nom, un courriel, un numéro…"
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)"
+            (keydown.enter)="reload()"
+        /></label>
+        <button type="button" (click)="reload()" aria-label="Rechercher"><ui-icon name="search" /><span>Rechercher</span></button>
+        <button type="button" (click)="reset()" aria-label="Réinitialiser"><ui-icon name="close" /><span>Réinitialiser</span></button>
+      </div>
+      <div class="filter-fields">
+        @if (territoryOptions().length) {
+          <select
+            aria-label="Filtrer par localité"
+            [ngModel]="territory()"
+            (ngModelChange)="territory.set($event); reload()"
+          >
+            <option value="">Toutes les localités</option>
+            @for (option of territoryOptions(); track option.id) {
+              <option [value]="option.id">{{ option.label }}</option>
+            }
+          </select>
+        }
         <select
-          aria-label="Filtrer par localité"
-          [ngModel]="territory()"
-          (ngModelChange)="territory.set($event); reload()"
+          aria-label="Filtrer par fonction"
+          [ngModel]="role()"
+          (ngModelChange)="role.set($event); reload()"
         >
-          <option value="">Toutes les localités</option>
-          @for (option of territoryOptions(); track option.id) {
-            <option [value]="option.id">{{ option.label }}</option>
+          @for (item of kind() === 'members' ? memberFunctions : functions; track item.value) {
+            <option [value]="item.value">{{ item.label }}</option>
           }
         </select>
-      }
-      <select
-        aria-label="Filtrer par fonction"
-        [ngModel]="role()"
-        (ngModelChange)="role.set($event); reload()"
-      >
-        @for (item of kind() === 'members' ? memberFunctions : functions; track item.value) {
-          <option [value]="item.value">{{ item.label }}</option>
-        }
-      </select>
-      <select
-        aria-label="Filtrer par statut"
-        [ngModel]="status()"
-        (ngModelChange)="status.set($event); reload()"
-      >
-        @for (item of statuses; track item.value) {
-          <option [value]="item.value">{{ item.label }}</option>
-        }
-      </select>
-      <label class="date-filter"
-        ><span><span class="date-word">{{ kind() === 'members' ? 'Adhésion' : 'Entrée' }} </span>du</span
-        ><input
-          type="date"
-          name="joined_from"
-          aria-label="Date de début"
-          [ngModel]="from()"
-          (ngModelChange)="from.set($event); reload()"
-      /></label>
-      <label class="date-filter"
-        ><span>au</span
-        ><input
-          type="date"
-          name="joined_to"
-          aria-label="Date de fin"
-          [ngModel]="to()"
-          (ngModelChange)="to.set($event); reload()"
-      /></label>
-      <button type="button" (click)="reload()" aria-label="Rechercher"><ui-icon name="search" /><span>Rechercher</span></button>
-      <button type="button" (click)="reset()" aria-label="Réinitialiser"><ui-icon name="close" /><span>Réinitialiser</span></button>
+        <select
+          aria-label="Filtrer par statut"
+          [ngModel]="status()"
+          (ngModelChange)="status.set($event); reload()"
+        >
+          @for (item of statuses; track item.value) {
+            <option [value]="item.value">{{ item.label }}</option>
+          }
+        </select>
+        <div class="date-range">
+          <label class="date-filter"
+            ><span><span class="date-word">{{ kind() === 'members' ? 'Adhésion' : 'Entrée' }} </span>du</span
+            ><input
+              type="date"
+              name="joined_from"
+              aria-label="Date de début"
+              [ngModel]="from()"
+              (ngModelChange)="from.set($event); reload()"
+          /></label>
+          <label class="date-filter"
+            ><span>au</span
+            ><input
+              type="date"
+              name="joined_to"
+              aria-label="Date de fin"
+              [ngModel]="to()"
+              (ngModelChange)="to.set($event); reload()"
+          /></label>
+        </div>
+      </div>
     </div>
     @if (error()) {
       <p class="form-error" role="alert">{{ error() }}</p>

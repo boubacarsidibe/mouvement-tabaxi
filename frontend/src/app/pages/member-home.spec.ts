@@ -93,6 +93,13 @@ describe('Espace membre : accueil', () => {
     expect(card!.compareDocumentPosition(stats) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('garde le numéro d’adhérent sur une seule ligne, dans sa propre rangée', async () => {
+    await open([]);
+    const number = root.querySelector('dd.member-number')!;
+    expect(number.textContent?.trim()).toBe('TBX-2026-00007');
+    expect(number.closest('.profile-field')?.classList).toContain('wide');
+  });
+
   it('n’affiche aucun encadré WhatsApp tant que le lien n’est pas réglé', async () => {
     await open([]);
     expect(root.querySelector('.whatsapp-card')).toBeNull();

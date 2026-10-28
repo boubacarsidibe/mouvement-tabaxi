@@ -4,7 +4,8 @@ import { RouterLink } from '@angular/router';
 import { readProblem } from '../core/api-problem';
 import { DashboardData, DashboardService, TerritoryFigures } from '../core/dashboard.service';
 
-const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const TERRITORIES_SHOWN = 5;
+const MONTHS =['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
 /** Tableau de bord du bureau : les vrais chiffres du périmètre de la personne connectée. */
 @Component({
@@ -77,7 +78,7 @@ const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'aoû
           </div>
           @if (d.territories.length) {
             <ul>
-              @for (row of d.territories; track row.territory.id) {
+              @for (row of shownTerritories(); track row.territory.id) {
                 <li>
                   <span class="territory-name"
                     ><strong>{{ row.territory.name }}</strong
@@ -90,6 +91,11 @@ const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'aoû
                 </li>
               }
             </ul>
+            @if (d.territories.length > shownTerritories().length) {
+              <a class="territory-more" routerLink="/bureau/territoires"
+                >Voir toutes les localités ({{ d.territories.length }} avec des membres)</a
+              >
+            }
           } @else {
             <p class="audit-empty">Aucun membre actif dans ce périmètre.</p>
           }
@@ -134,13 +140,14 @@ const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'aoû
             <p class="audit-empty">Aucun programme prévu ou en cours.</p>
           }
         </article>
-        @if (d.recent_actions; as actions) {
+        <!-- Pas de grande carte pour dire qu'il n'y a rien : le bloc n'apparaît que s'il y a des actions. -->
+        @if (d.recent_actions?.length) {
           <article class="panel small-panel wide-panel">
             <div class="panel-title">
               <h2>Dernières actions</h2>
               <a routerLink="/bureau/journal">Tout voir</a>
             </div>
-            @for (action of actions; track action.id) {
+            @for (action of d.recent_actions ?? []; track action.id) {
               <p>
                 <span
                   ><strong>{{ action.action_label }} : {{ action.subject }}</strong
@@ -183,6 +190,9 @@ export class Dashboard implements OnInit {
         : '',
     };
   });
+
+  /** Les cinq localités les plus peuplées ; la liste complète est sur la page des localités. */
+  protected readonly shownTerritories = computed(() => (this.data()?.territories ?? []).slice(0, TERRITORIES_SHOWN));
 
   /** « 80 membres, 2 coordonnateurs » ; les coordonnateurs ne sont cités que s'il y en a. */
   protected territoryCount(row: TerritoryFigures): string {

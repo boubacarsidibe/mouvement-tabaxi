@@ -38,51 +38,57 @@ const BAD_PERIOD = 'La date de fin doit être égale ou postérieure à la date 
   imports: [FormsModule, DatePipe, UiIcon, ExportButton],
   template: `
     <div class="filter-bar filter-bar-wide audit-filters">
-      <label
-        ><ui-icon name="search" /><input
-          aria-label="Rechercher dans le journal"
-          placeholder="Rechercher un auteur ou une personne…"
-          [ngModel]="search()"
-          (ngModelChange)="search.set($event)"
-          (keydown.enter)="reload()"
-      /></label>
-      <select
-        aria-label="Filtrer par action"
-        [ngModel]="action()"
-        (ngModelChange)="action.set($event); reload()"
-      >
-        @for (item of actions; track item.value) {
-          <option [value]="item.value">{{ item.label }}</option>
-        }
-      </select>
-      <select
-        aria-label="Filtrer par auteur"
-        [ngModel]="actor()"
-        (ngModelChange)="actor.set($event); reload()"
-      >
-        <option value="">Tous les auteurs</option>
-        @for (person of actors(); track person.id) {
-          <option [value]="person.id">{{ person.name }}</option>
-        }
-      </select>
-      <label class="date-filter"
-        ><span>Du</span
-        ><input
-          type="date"
-          aria-label="Date de début"
-          [ngModel]="from()"
-          (ngModelChange)="from.set($event); reload()"
-      /></label>
-      <label class="date-filter"
-        ><span>au</span
-        ><input
-          type="date"
-          aria-label="Date de fin"
-          [ngModel]="to()"
-          (ngModelChange)="to.set($event); reload()"
-      /></label>
-      <button type="button" (click)="reload()" aria-label="Rechercher"><ui-icon name="search" /><span>Rechercher</span></button>
-      <button type="button" (click)="reset()" aria-label="Réinitialiser"><ui-icon name="close" /><span>Réinitialiser</span></button>
+      <div class="filter-main">
+        <label
+          ><ui-icon name="search" /><input
+            aria-label="Rechercher dans le journal"
+            placeholder="Rechercher un auteur ou une personne…"
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)"
+            (keydown.enter)="reload()"
+        /></label>
+        <button type="button" (click)="reload()" aria-label="Rechercher"><ui-icon name="search" /><span>Rechercher</span></button>
+        <button type="button" (click)="reset()" aria-label="Réinitialiser"><ui-icon name="close" /><span>Réinitialiser</span></button>
+      </div>
+      <div class="filter-fields">
+        <select
+          aria-label="Filtrer par action"
+          [ngModel]="action()"
+          (ngModelChange)="action.set($event); reload()"
+        >
+          @for (item of actions; track item.value) {
+            <option [value]="item.value">{{ item.label }}</option>
+          }
+        </select>
+        <select
+          aria-label="Filtrer par auteur"
+          [ngModel]="actor()"
+          (ngModelChange)="actor.set($event); reload()"
+        >
+          <option value="">Tous les auteurs</option>
+          @for (person of actors(); track person.id) {
+            <option [value]="person.id">{{ person.name }}</option>
+          }
+        </select>
+        <div class="date-range">
+          <label class="date-filter"
+            ><span>Du</span
+            ><input
+              type="date"
+              aria-label="Date de début"
+              [ngModel]="from()"
+              (ngModelChange)="from.set($event); reload()"
+          /></label>
+          <label class="date-filter"
+            ><span>au</span
+            ><input
+              type="date"
+              aria-label="Date de fin"
+              [ngModel]="to()"
+              (ngModelChange)="to.set($event); reload()"
+          /></label>
+        </div>
+      </div>
     </div>
     @if (error()) {
       <p class="form-error" role="alert">{{ error() }}</p>

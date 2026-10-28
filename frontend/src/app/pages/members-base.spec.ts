@@ -158,6 +158,20 @@ describe('Base des membres', () => {
     await settle();
   });
 
+  it('range la recherche et ses boutons sur une ligne, puis les filtres en dessous', async () => {
+    await open('/bureau/membres');
+    const main = root.querySelector('.filter-bar-wide .filter-main')!;
+    expect(main.querySelector('input[aria-label="Rechercher un membre"]')).not.toBeNull();
+    expect(Array.from(main.querySelectorAll('button')).map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Rechercher',
+      'Réinitialiser',
+    ]);
+    const fields = root.querySelector('.filter-bar-wide .filter-fields')!;
+    expect(fields.querySelectorAll('select').length).toBeGreaterThanOrEqual(2); // fonction et statut (+ localité)
+    expect(fields.querySelectorAll('input[type="date"]').length).toBe(2); // les deux dates vont ensemble
+    expect(main.querySelector('select, input[type="date"]')).toBeNull(); // rien d'autre sur la ligne de recherche
+  });
+
   it('combine territoire, période, statut et recherche', async () => {
     await open('/bureau/membres');
     choose(select('Filtrer par localité')!, '2');

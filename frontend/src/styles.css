@@ -2125,13 +2125,30 @@ table input {
   height: 20px;
   accent-color: var(--green-700);
 }
+/* Action d'une ligne (Examiner, Voir, Ouvrir…) : un vrai bouton, pas un mot vert perdu dans le tableau. */
 .row-action {
-  padding: 4px 7px;
-  border: 0;
-  background: transparent;
+  padding: 6px 14px;
+  border: 1px solid var(--green-800);
+  border-radius: 6px;
+  background: #fff;
   color: var(--green-800);
   font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
+}
+.row-action:hover,
+.row-action:focus-visible {
+  background: var(--green-100);
+}
+/* Action qui supprime : même gabarit, mais rouge, et séparée de « Modifier ». */
+.row-action.danger {
+  border-color: #c9473f;
+  color: #a1302a;
+}
+.row-action.danger:hover,
+.row-action.danger:focus-visible {
+  background: #fdeceb;
 }
 .table-footer {
   display: flex;
@@ -4463,8 +4480,9 @@ textarea {
 .public-header .header-back {
   margin: 0;
 }
-/* N° 11 : sur téléphone, chaque ligne des listes devient une carte lisible. */
-@media (max-width: 700px) {
+/* N° 11 : sur tablette et téléphone, chaque ligne des listes devient une carte lisible
+   (un tableau de huit colonnes ne tient pas sous 900 px et cachait « Statut » et « Actions »). */
+@media (max-width: 900px) {
   .responsive-table table,
   .responsive-table tbody,
   .responsive-table tr,
@@ -4506,6 +4524,51 @@ textarea {
   }
   .responsive-table td:first-child strong {
     font-size: 16px;
+  }
+  /* L'action de la carte est un bouton pleine largeur, facile à toucher. */
+  .responsive-table td:last-child .row-action {
+    width: 100%;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* Deux actions (Modifier, Supprimer) : côte à côte, à parts égales. */
+  .responsive-table td.row-actions {
+    gap: 10px;
+    white-space: normal;
+  }
+  .responsive-table td.row-actions .row-action {
+    flex: 1 1 0;
+    margin-left: 0;
+  }
+}
+/* Petit portable ou fenêtre étroite (901 à 1180 px) : le tableau reste un tableau, mais resserré et
+   avec retour à la ligne dans les cellules, pour que « Statut » et « Actions » restent à l'écran. */
+@media (min-width: 901px) and (max-width: 1180px) {
+  .responsive-table th,
+  .responsive-table td {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .responsive-table td {
+    white-space: normal;
+    overflow-wrap: anywhere; /* un long courriel passe à la ligne au lieu d'élargir le tableau */
+  }
+  .responsive-table td .badge,
+  .responsive-table td .row-action,
+  .responsive-table td[data-label='N° d’adhérent'] {
+    white-space: nowrap;
+  }
+}
+/* Tablette : deux cartes par rangée au lieu d'une longue colonne. */
+@media (min-width: 601px) and (max-width: 900px) {
+  .responsive-table tbody {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .responsive-table tr:nth-child(odd) {
+    border-right: 1px solid #e3e9e5;
   }
 }
 /* N° 13 : « Enregistrer en PDF » n'imprime que la carte. */
@@ -4676,11 +4739,16 @@ textarea[aria-invalid='true'] {
 .territory-panel ul {
   display: grid;
   gap: 14px;
-  max-height: 330px;
   margin: 12px 0 0;
-  padding: 0 6px 0 0;
-  overflow: auto;
+  padding: 0;
   list-style: none;
+}
+.territory-more {
+  display: inline-block;
+  margin-top: 14px;
+  color: var(--green-800);
+  font-size: 14px;
+  font-weight: 700;
 }
 .territory-panel li {
   display: grid;
@@ -4712,6 +4780,14 @@ textarea[aria-invalid='true'] {
 /* Tableau de bord réel : courbe et répartition côte à côte, puis demandes et dernières actions. */
 .dashboard-balanced .chart-panel {
   grid-row: auto;
+  display: flex;
+  flex-direction: column;
+}
+/* Le graphique occupe la hauteur de sa carte : pas de vide sous les mois quand la carte voisine est plus haute. */
+.dashboard-balanced .chart-panel .bar-chart {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 220px;
 }
 .dashboard-balanced > .small-panel:last-child {
   grid-column: auto;
@@ -5028,12 +5104,142 @@ textarea[aria-invalid='true'] {
   .filter-bar:not(.attendance-tools) > label {
     min-width: 180px;
   }
+  /* Assez large pour « Toutes les localités » : une liste ne s'écrit plus « Toutes les loc… ». */
   .filter-bar:not(.attendance-tools) > select {
-    min-width: 130px;
+    min-width: 190px;
   }
   .filter-bar:not(.attendance-tools) > .date-filter {
     flex: 1.8 1 0;
     min-width: 250px;
+  }
+}
+
+/* Bases du bureau et journal : recherche et boutons sur une ligne, les filtres en dessous à
+   largeur égale. Les champs ne sont plus tronqués et un champ ne reste plus seul sur une rangée. */
+.filter-bar.filter-bar-wide:not(.attendance-tools) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px;
+}
+.filter-bar-wide .filter-main {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.filter-bar-wide .filter-main > label {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+}
+.filter-bar-wide .filter-main > label input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+}
+.filter-bar-wide .filter-main > button {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 6px;
+  font-size: 16px;
+}
+.filter-bar-wide .filter-main > button ui-icon {
+  width: 18px;
+  height: 18px;
+}
+.filter-bar-wide .filter-main > button:first-of-type {
+  background: var(--green-800);
+  color: #fff;
+}
+.filter-bar-wide .filter-main > button:first-of-type + button {
+  border: 1px solid #cfd9d2;
+  background: #fff;
+  color: #34483e;
+}
+.filter-bar-wide .filter-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filter-bar-wide .filter-fields > select {
+  /* Toujours visible : une ancienne règle masquait la 3e liste (le statut) sous 1100 px. */
+  display: block;
+  flex: 1 1 190px;
+  min-width: 190px;
+  height: 44px;
+  min-height: 44px;
+  text-overflow: ellipsis;
+}
+/* La période (du … au …) reste une paire : elle passe à la ligne d'un seul bloc, jamais un champ seul. */
+.filter-bar-wide .filter-fields > .date-range {
+  flex: 2.4 1 470px;
+  min-width: 0;
+  display: flex;
+  gap: 8px;
+}
+.filter-bar-wide .date-range > .date-filter {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 0 10px;
+}
+@media (max-width: 700px) {
+  .filter-bar-wide .filter-main > button span {
+    display: none;
+  }
+  .filter-bar-wide .filter-main > button {
+    padding: 0 12px;
+  }
+}
+@media (max-width: 600px) {
+  .filter-bar.filter-bar-wide:not(.attendance-tools) {
+    gap: 6px;
+    padding: 8px;
+  }
+  .filter-bar-wide .filter-main > label,
+  .filter-bar-wide .filter-main > button,
+  .filter-bar-wide .filter-fields > select,
+  .filter-bar-wide .date-range > .date-filter {
+    height: 40px;
+    min-height: 40px;
+  }
+  .filter-bar-wide .filter-main > label input {
+    min-height: 38px;
+    font-size: 15px;
+  }
+  /* Deux listes côte à côte, puis les deux dates côte à côte. */
+  .filter-bar-wide .filter-fields {
+    gap: 6px;
+  }
+  .filter-bar-wide .filter-fields > select {
+    flex: 1 1 calc(50% - 3px);
+    min-width: 0;
+  }
+  .filter-bar-wide .filter-fields > .date-range {
+    flex: 1 1 100%;
+    gap: 6px;
+  }
+  .filter-bar-wide .date-range > .date-filter {
+    gap: 4px;
+    padding: 0 4px 0 8px;
+  }
+}
+/* Petits téléphones : une liste par ligne, pour que « Toutes les fonctions » s'affiche en entier. */
+@media (max-width: 440px) {
+  .filter-bar-wide .filter-fields > select {
+    flex-basis: 100%;
+  }
+  .filter-bar-wide .date-filter .date-word {
+    display: none;
   }
 }
 /* Téléphone : barre de filtres basse, trois lignes au plus (recherche et boutons,
@@ -5110,6 +5316,14 @@ textarea[aria-invalid='true'] {
 }
 .row-actions {
   white-space: nowrap;
+}
+/* « Modifier » et « Supprimer » ne se touchent pas : on ne clique pas l'un pour l'autre. */
+.row-actions .row-action + .row-action {
+  margin-left: 12px;
+}
+.row-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .filter-note {
@@ -5426,10 +5640,14 @@ textarea[aria-invalid='true'] {
   padding: 0;
   border: 0;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
+}
+/* Le numéro d'adhérent reste sur une seule ligne. */
+.profile-panel .profile-field dd.member-number {
+  white-space: nowrap;
 }
 .profile-panel .profile-field dd {
   margin: 0;
