@@ -4532,6 +4532,24 @@ textarea {
     margin-left: 0;
   }
 }
+/* Petit portable ou fenêtre étroite (901 à 1180 px) : le tableau reste un tableau, mais resserré et
+   avec retour à la ligne dans les cellules, pour que « Statut » et « Actions » restent à l'écran. */
+@media (min-width: 901px) and (max-width: 1180px) {
+  .responsive-table th,
+  .responsive-table td {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .responsive-table td {
+    white-space: normal;
+    overflow-wrap: anywhere; /* un long courriel passe à la ligne au lieu d'élargir le tableau */
+  }
+  .responsive-table td .badge,
+  .responsive-table td .row-action,
+  .responsive-table td[data-label='N° d’adhérent'] {
+    white-space: nowrap;
+  }
+}
 /* Tablette : deux cartes par rangée au lieu d'une longue colonne. */
 @media (min-width: 601px) and (max-width: 900px) {
   .responsive-table tbody {
@@ -5138,6 +5156,8 @@ textarea[aria-invalid='true'] {
   gap: 8px;
 }
 .filter-bar-wide .filter-fields > select {
+  /* Toujours visible : une ancienne règle masquait la 3e liste (le statut) sous 1100 px. */
+  display: block;
   flex: 1 1 190px;
   min-width: 190px;
   height: 44px;
