@@ -87,6 +87,19 @@ describe('Examen des demandes', () => {
     expect(root.textContent).toContain('1 résultat');
   });
 
+  it('laisse une longue profession passer à la ligne, pour que « Examiner » reste visible sans défilement', async () => {
+    await open('/bureau/demandes');
+    const long = 'Étudiant en 2ème année dans le département de PCSM à l’université CHEIKH Anta Diop de Dakar';
+    http
+      .expectOne(toExamine)
+      .flush({ count: 1, next: null, previous: null, results: [{ ...APPLICATION, profession: long }] });
+    await settle();
+    const profession = root.querySelector('td[data-label="Profession"]')!;
+    expect(profession.textContent).toContain(long);
+    expect(profession.classList).toContain('cell-wrap');
+    expect(root.querySelector('a.row-action')?.textContent).toContain('Examiner');
+  });
+
   it('masque les demandes déjà traitées et permet de les afficher', async () => {
     await open('/bureau/demandes');
     http.expectOne(toExamine).flush({ count: 1, next: null, previous: null, results: [APPLICATION] });

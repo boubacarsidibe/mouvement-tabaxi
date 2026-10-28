@@ -2106,6 +2106,15 @@ th {
 td strong {
   color: #2d3d34;
 }
+/* Texte libre (profession…) : passe à la ligne, pour qu'une longue phrase n'élargisse pas tout le tableau. */
+td.cell-wrap {
+  min-width: 180px;
+  max-width: 340px;
+  height: auto;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .attendance-table th:first-child,
 .attendance-table td:first-child {
   width: 72px;
@@ -4482,6 +4491,8 @@ textarea {
   }
   .responsive-table td {
     height: auto;
+    min-width: 0;
+    max-width: none;
     display: flex;
     align-items: center;
     gap: 10px;
