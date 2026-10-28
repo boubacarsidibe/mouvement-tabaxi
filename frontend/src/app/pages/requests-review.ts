@@ -86,7 +86,7 @@ function badgeClass(status: ApplicationStatus) {
                 <strong>{{ item.first_name }} {{ item.last_name }}</strong>
               </td>
               <td data-label="Localité">{{ item.territory.name }}</td>
-              <td data-label="Profession">{{ item.profession }}</td>
+              <td class="cell-wrap" data-label="Profession">{{ item.profession }}</td>
               <td data-label="Demande">{{ item.created_at | date: 'dd/MM/yyyy' }}</td>
               <td data-label="Statut">
                 <span class="badge" [class.success]="cls(item).success"
