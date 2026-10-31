@@ -1,117 +1,136 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PublicHeader } from '../shared/public-header';
+import { CommunityService } from '../core/community.service';
 import { WhatsappLink } from '../shared/whatsapp-link';
 
+/**
+ * Page d'accueil publique. L'illustration du mouvement occupe tout le haut de page, le titre est posé sur le ciel ;
+ * les sections suivantes alternent vert profond, vert pâle et illustration, avec le motif en losanges de la carte
+ * de membre. Les styles sont dans `styles.css`, bloc « Accueil » (classes `home-*`).
+ */
 @Component({
   selector: 'app-public-page',
-  imports: [PublicHeader, RouterLink, WhatsappLink],
+  imports: [RouterLink, WhatsappLink],
   template: `
-    <main class="public-canvas">
-      <section class="public-frame home-frame">
-        <app-public-header />
+    <main class="home">
+      <div class="home-ribbon" aria-hidden="true"></div>
 
-        <div class="public-hero">
-          <img
-            class="public-hero-art"
-            src="hero-tabaxi.jpg"
-            srcset="hero-tabaxi-900.webp 900w, hero-tabaxi-1800.webp 1800w"
-            sizes="100vw"
-            width="1800"
-            height="675"
-            fetchpriority="high"
-            decoding="async"
-            alt="Citoyens réunis face à Dakar et aux territoires du Sénégal"
-          />
-          <div class="public-hero-copy">
-            <h1>
-              <span class="hero-kicker">Mouvement TABAXI</span> La voix de nos<br />territoires.
-            </h1>
-            <p class="public-lead">
-              Le Mouvement TABAXI est un mouvement citoyen du Sénégal : il rassemble des citoyens
-              engagés pour des communautés plus fortes, plus solidaires et un avenir meilleur dans
-              tous nos territoires.
-            </p>
+      <header class="home-hero">
+        <img
+          class="home-hero-art"
+          src="hero-tabaxi.jpg"
+          srcset="hero-tabaxi-900.webp 900w, hero-tabaxi-1800.webp 1800w"
+          sizes="(min-width: 761px) 2270px, 1000px"
+          width="1800"
+          height="675"
+          fetchpriority="high"
+          decoding="async"
+          alt="Citoyens réunis face à Dakar et aux territoires du Sénégal"
+        />
+
+        <div class="home-top">
+          <a class="home-logo" routerLink="/" aria-label="Accueil TABAXI">
+            <img src="logo-tabaxi-transparent.png" alt="Mouvement TABAXI" />
+          </a>
+          <nav aria-label="Navigation principale">
+            <a routerLink="/" fragment="apropos">Le mouvement</a>
+            <a routerLink="/" fragment="comment-adherer">Comment adhérer</a>
+            <a routerLink="/" fragment="questions">Questions</a>
+          </nav>
+          <div class="home-top-actions">
+            <a class="btn btn-outline-dark" routerLink="/connexion">Se connecter</a>
+            <a class="btn btn-gold" routerLink="/adherer">Adhérer</a>
           </div>
         </div>
+
+        <div class="home-hero-copy">
+          <h1><span class="sr-only">Mouvement TABAXI : </span>La voix de nos <em>territoires.</em></h1>
+          <p class="home-lead">
+            Le Mouvement TABAXI est un mouvement citoyen du Sénégal : il rassemble des citoyens
+            engagés pour des communautés plus fortes et plus solidaires. Demandez à nous rejoindre :
+            le bureau vous répond par courriel.
+          </p>
+          <div class="home-hero-actions">
+            <a class="btn btn-green" routerLink="/adherer">Demander à adhérer</a>
+            <app-whatsapp-link variant="outline" />
+          </div>
+        </div>
+      </header>
+
+      <section class="home-values" aria-label="Les valeurs du mouvement">
+        <ul>
+          <li>Engagement</li>
+          <li>Solidarité</li>
+          <li>Développement</li>
+          <li>Participation</li>
+        </ul>
       </section>
 
-      <div class="public-whatsapp">
-        <app-whatsapp-link variant="card" />
+      <div class="home-why-wrap">
+        <section class="home-why" id="apropos" aria-labelledby="why-title">
+          <div>
+            <h2 id="why-title">Les décisions prennent racine dans les territoires.</h2>
+            <p>
+              Le mouvement relie les citoyens, les coordonnateurs et le bureau exécutif sans effacer
+              les réalités locales.
+            </p>
+            <p>
+              Chaque territoire garde une voix claire, des responsables identifiés et un suivi
+              concret.
+            </p>
+            <a class="home-link" routerLink="/" fragment="comment-adherer">Comment adhérer →</a>
+          </div>
+          <div class="home-frame-box">
+            <div
+              class="home-frame"
+              role="img"
+              aria-label="Citoyens réunis face à Dakar et aux territoires du Sénégal"
+            ></div>
+          </div>
+        </section>
       </div>
 
-      <section class="public-actions" id="actions">
-        <p class="overline"><span></span>Le mouvement en action</p>
-        <div>
-          <h2>Des initiatives suivies,<br />territoire par territoire.</h2>
-          <p>
-            Les membres découvrent les activités proches de chez eux. Les coordonnateurs organisent
-            les programmes et gardent une trace claire de ce qui a été accompli.
-          </p>
-          <a class="btn btn-green" routerLink="/" fragment="programmes"
-            >Découvrir les programmes <span>→</span></a
-          >
-        </div>
-      </section>
-
-      <section class="public-story" id="apropos">
-        <div class="story-copy">
-          <p class="overline"><span></span>Pourquoi TABAXI</p>
-          <h2>Les décisions prennent racine dans les territoires.</h2>
-          <p>
-            Le mouvement relie les citoyens, les coordonnateurs et le bureau exécutif sans effacer
-            les réalités locales. Chaque territoire garde une voix claire, des responsables
-            identifiés et un suivi concret.
-          </p>
-        </div>
-      </section>
-
-      <section class="public-programs" id="programmes">
-        <header>
+      <section class="home-steps" id="comment-adherer" aria-labelledby="steps-title">
+        <div class="home-steps-in">
           <div>
-            <p class="overline"><span></span>Programmes</p>
-            <h2>Des actions proches, des résultats visibles.</h2>
+            <h2 id="steps-title">Comment rejoindre le Mouvement TABAXI, en trois étapes.</h2>
+            <ol>
+              <li>
+                <h3>Déposez votre demande</h3>
+                <p>
+                  Remplissez le formulaire d’adhésion : identité, courriel, localité souhaitée,
+                  profession et motivation. Comptez environ trois minutes.
+                </p>
+              </li>
+              <li>
+                <h3>Le bureau examine votre demande</h3>
+                <p>Le bureau de TABAXI étudie chaque demande. Vous recevez sa réponse par courriel.</p>
+              </li>
+              <li>
+                <h3>Finalisez votre adhésion</h3>
+                <p>
+                  Si votre demande est acceptée, un lien personnel vous permet de compléter votre
+                  profil et d’accéder à votre espace membre, avec votre carte de membre.
+                </p>
+              </li>
+            </ol>
+            <a class="btn btn-green" routerLink="/adherer">Faire une demande d’adhésion</a>
           </div>
-          <p>
-            Chaque programme répond à un besoin exprimé localement et rassemble les membres autour
-            d’activités simples à suivre. Une fois membre, vous retrouvez dans votre espace les
-            programmes de votre territoire et vous vous inscrivez à leurs activités.
-          </p>
-        </header>
+          <figure class="home-card">
+            <img
+              src="modele-carte.webp"
+              width="1080"
+              height="720"
+              loading="lazy"
+              decoding="async"
+              alt="Modèle de la carte de membre TABAXI"
+            />
+            <figcaption>Votre carte de membre, dans votre espace.</figcaption>
+          </figure>
+        </div>
       </section>
 
-      <section class="public-steps" id="comment-adherer" aria-labelledby="steps-title">
-        <header>
-          <p class="overline"><span></span>Adhérer</p>
-          <h2 id="steps-title">Comment rejoindre le Mouvement TABAXI</h2>
-          <p>L’adhésion se fait en ligne, en trois étapes.</p>
-        </header>
-        <ol>
-          <li>
-            <h3>Déposez votre demande</h3>
-            <p>
-              Remplissez le formulaire d’adhésion : identité, courriel, localité souhaitée,
-              profession et motivation. Comptez environ trois minutes.
-            </p>
-          </li>
-          <li>
-            <h3>Le bureau examine votre demande</h3>
-            <p>Le bureau de TABAXI étudie chaque demande. Vous recevez sa réponse par courriel.</p>
-          </li>
-          <li>
-            <h3>Finalisez votre adhésion</h3>
-            <p>
-              Si votre demande est acceptée, un lien personnel vous permet de compléter votre profil
-              et d’accéder à votre espace membre, avec votre carte de membre.
-            </p>
-          </li>
-        </ol>
-        <a class="btn btn-green" routerLink="/adherer"
-          >Faire une demande d’adhésion <span>→</span></a
-        >
-      </section>
-
-      <section class="public-faq" id="questions" aria-labelledby="faq-title">
+      <section class="home-faq" id="questions" aria-labelledby="faq-title">
         <h2 id="faq-title">Questions fréquentes</h2>
         <div>
           <article>
@@ -154,18 +173,27 @@ import { WhatsappLink } from '../shared/whatsapp-link';
         </div>
       </section>
 
-      <section class="public-join-cta">
-        <div>
-          <p class="overline light"><span></span>Prendre part</p>
-          <h2>Une place existe pour votre énergie.</h2>
-          <p>Déposez votre demande en quelques minutes. Le bureau vous répondra par courriel.</p>
+      <section class="home-cta" aria-labelledby="cta-title">
+        <div class="home-cta-in">
+          <h2 id="cta-title">Rejoignez le mouvement.</h2>
+          @if (community.whatsapp()) {
+            <p>
+              Déposez votre demande en quelques minutes, puis retrouvez les autres membres dans le
+              groupe WhatsApp.
+            </p>
+          } @else {
+            <p>Déposez votre demande en quelques minutes. Le bureau vous répondra par courriel.</p>
+          }
+          <div class="home-cta-actions">
+            <a class="btn btn-gold" routerLink="/adherer">Commencer ma demande</a>
+            <app-whatsapp-link variant="outline-light" />
+          </div>
         </div>
-        <a class="btn btn-gold" routerLink="/adherer">Commencer ma demande</a>
       </section>
 
-      <footer class="public-footer">
+      <footer class="home-footer">
         <img
-          src="logo-tabaxi-transparent.png"
+          src="logo-tabaxi-sidebar.png"
           alt="Mouvement TABAXI"
           loading="lazy"
           decoding="async"
@@ -173,14 +201,16 @@ import { WhatsappLink } from '../shared/whatsapp-link';
         <p>
           Mouvement citoyen pour des communautés plus fortes, plus solidaires et mieux organisées.
         </p>
-        <nav>
-          <a routerLink="/confidentialite">Confidentialité</a
-          ><a href="mailto:tabaxi.senegal@gmail.com">tabaxi.senegal&#64;gmail.com</a
-          ><a routerLink="/connexion">Se connecter</a>
+        <nav aria-label="Pied de page">
+          <a routerLink="/confidentialite">Confidentialité</a>
+          <a href="mailto:tabaxi.senegal@gmail.com">tabaxi.senegal&#64;gmail.com</a>
+          <a routerLink="/connexion">Se connecter</a>
         </nav>
         <small>© 2026 Mouvement TABAXI</small>
       </footer>
     </main>
   `,
 })
-export class PublicPage {}
+export class PublicPage {
+  protected readonly community = inject(CommunityService);
+}

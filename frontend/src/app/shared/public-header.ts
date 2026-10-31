@@ -14,9 +14,9 @@ import { UiIcon } from './ui-icon';
         <a class="back-link header-back" routerLink="/">← Retour à l’accueil</a>
       } @else {
       <nav aria-label="Navigation principale">
-        <a routerLink="/" fragment="apropos">À propos</a>
-        <a routerLink="/" fragment="actions">Nos actions</a>
-        <a routerLink="/" fragment="programmes">Nos programmes</a>
+        <a routerLink="/" fragment="apropos">Le mouvement</a>
+        <a routerLink="/" fragment="comment-adherer">Comment adhérer</a>
+        <a routerLink="/" fragment="questions">Questions</a>
         <a routerLink="/adherer">Nous rejoindre</a>
       </nav>
       <div class="header-actions">

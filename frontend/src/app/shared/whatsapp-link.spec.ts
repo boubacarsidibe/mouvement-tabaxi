@@ -13,6 +13,12 @@ const LINK = 'https://chat.whatsapp.com/AbCdEfGhIjKlMnOpQrStUv';
 })
 class Host {}
 
+@Component({
+  template: '<app-whatsapp-link variant="outline" /><app-whatsapp-link variant="outline-light" />',
+  imports: [WhatsappLink],
+})
+class OutlineHost {}
+
 describe('Lien du groupe WhatsApp', () => {
   let http: HttpTestingController;
 
@@ -45,6 +51,23 @@ describe('Lien du groupe WhatsApp', () => {
     expect(root.textContent).toContain('Rejoindre le groupe WhatsApp du mouvement');
     expect(root.textContent).toContain('Groupe WhatsApp');
     expect(root.querySelector('.whatsapp-card')).not.toBeNull();
+  });
+
+  it('propose un bouton à contour, pour fond clair ou fond sombre, vers le même lien', async () => {
+    const fixture = TestBed.createComponent(OutlineHost);
+    fixture.detectChanges();
+    http.expectOne('/api/community/').flush({ whatsapp_url: LINK });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const [dark, light] = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a')) as HTMLAnchorElement[];
+    expect(dark.classList).toContain('btn-outline-dark');
+    expect(light.classList).toContain('btn-outline-light');
+    for (const link of [dark, light]) {
+      expect(link.getAttribute('href')).toBe(LINK);
+      expect(link.getAttribute('target')).toBe('_blank');
+      expect(link.getAttribute('rel')).toContain('noopener');
+      expect(link.textContent).toContain('Rejoindre le groupe WhatsApp');
+    }
   });
 
   it('n’affiche rien tant qu’aucun lien n’est réglé', async () => {

@@ -8,7 +8,8 @@ import { CommunityService } from '../core/community.service';
  *
  * - `card` : encadré de la page d'accueil publique et de l'accueil de l'espace membre ;
  * - `nav` : ligne du menu de l'interface du bureau ;
- * - `button` : bouton seul, par exemple à la fin de l'inscription.
+ * - `button` : bouton seul, par exemple à la fin de l'inscription ;
+ * - `outline` / `outline-light` : bouton à contour, pour un fond clair / un fond sombre (page d'accueil).
  */
 @Component({
   selector: 'app-whatsapp-link',
@@ -40,6 +41,12 @@ import { CommunityService } from '../core/community.service';
             Groupe WhatsApp
           </a>
         }
+        @case ('outline') {
+          <a class="btn btn-outline-dark" [href]="url" target="_blank" rel="noopener noreferrer">Rejoindre le groupe WhatsApp</a>
+        }
+        @case ('outline-light') {
+          <a class="btn btn-outline-light" [href]="url" target="_blank" rel="noopener noreferrer">Rejoindre le groupe WhatsApp</a>
+        }
         @default {
           <a class="btn btn-green" [href]="url" target="_blank" rel="noopener noreferrer">Rejoindre le groupe WhatsApp</a>
         }
@@ -49,7 +56,7 @@ import { CommunityService } from '../core/community.service';
 })
 export class WhatsappLink implements OnInit {
   protected readonly community = inject(CommunityService);
-  readonly variant = input<'card' | 'nav' | 'button'>('card');
+  readonly variant = input<'card' | 'nav' | 'button' | 'outline' | 'outline-light'>('card');
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
   ngOnInit(): void {

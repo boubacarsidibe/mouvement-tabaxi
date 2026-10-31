@@ -64,27 +64,65 @@ describe('Page d’accueil', () => {
     expect(links().some((href) => href.includes('#actualites'))).toBe(false);
   });
 
-  it('le lien « Découvrir les programmes » mène à une section qui existe', async () => {
+  it('chaque lien du menu mène à une section qui existe', async () => {
     await answerCommunity(null);
-    expect(links()).toContain('/#programmes');
-    expect(page.querySelector('#programmes')).not.toBeNull();
+    const menu = [...page.querySelectorAll('.home-top nav a')].map((link) => link.getAttribute('href') ?? '');
+    expect(menu.length).toBeGreaterThanOrEqual(3);
+    for (const href of menu) {
+      expect(href, href).toMatch(/^\/#/);
+      expect(page.querySelector(href.slice(1)), href).not.toBeNull();
+    }
   });
 
-  it('invite tout visiteur à rejoindre le groupe WhatsApp, sans connexion', async () => {
-    await answerCommunity(WHATSAPP);
-    const card = page.querySelector('.public-whatsapp .whatsapp-card');
-    expect(card).not.toBeNull();
-    expect(card?.textContent).toContain('Rejoindre le groupe WhatsApp du mouvement');
-    const join = card!.querySelector('a') as HTMLAnchorElement;
-    expect(join.getAttribute('href')).toBe(WHATSAPP);
-    expect(join.getAttribute('target')).toBe('_blank');
-    expect(join.getAttribute('rel')).toContain('noopener');
+  describe('lien du groupe WhatsApp', () => {
+    it('est proposé à tout visiteur, sans connexion, en haut de page et dans l’appel final', async () => {
+      await answerCommunity(WHATSAPP);
+      for (const zone of ['.home-hero-actions', '.home-cta']) {
+        const join = page.querySelector(`${zone} a[href="${WHATSAPP}"]`) as HTMLAnchorElement;
+        expect(join, zone).not.toBeNull();
+        expect(join.textContent).toContain('groupe WhatsApp');
+        expect(join.getAttribute('target')).toBe('_blank');
+        expect(join.getAttribute('rel')).toContain('noopener');
+      }
+    });
+
+    it('n’apparaît nulle part tant qu’aucun lien n’est réglé', async () => {
+      await answerCommunity(null);
+      expect(links().some((href) => href.includes('whatsapp'))).toBe(false);
+      expect(page.querySelector('.home-cta')?.textContent).not.toContain('WhatsApp');
+    });
   });
 
-  it('n’affiche aucune carte WhatsApp tant qu’aucun lien n’est réglé', async () => {
-    await answerCommunity(null);
-    expect(page.querySelector('.whatsapp-card')).toBeNull();
-    expect(links().some((href) => href.includes('whatsapp'))).toBe(false);
+  describe('mise en page', () => {
+    beforeEach(async () => {
+      await answerCommunity(WHATSAPP);
+    });
+
+    it('pose l’illustration en fond de l’en-tête, avec le titre par-dessus', () => {
+      const hero = page.querySelector('.home-hero')!;
+      const art = hero.querySelector('img.home-hero-art')!;
+      expect(art).not.toBeNull();
+      expect(art.getAttribute('fetchpriority')).toBe('high');
+      expect(art.getAttribute('width')).toBe('1800');
+      expect(art.getAttribute('height')).toBe('675');
+      expect(hero.querySelector('h1')).not.toBeNull();
+      expect(hero.querySelector('.home-hero-actions a[href="/adherer"]')?.textContent).toContain('adhérer');
+    });
+
+    it('reprend les quatre mots de la carte de membre dans un bandeau', () => {
+      const words = [...page.querySelectorAll('.home-values li')].map((item) => item.textContent?.trim());
+      expect(words).toEqual(['Engagement', 'Solidarité', 'Développement', 'Participation']);
+    });
+
+    it('n’empile pas de surtitres en majuscules devant chaque section', () => {
+      expect(page.querySelector('.overline')).toBeNull();
+    });
+
+    it('montre la carte de membre dans les étapes pour adhérer', () => {
+      const card = page.querySelector('#comment-adherer img')!;
+      expect(card.getAttribute('alt')).toContain('carte de membre');
+      expect(card.getAttribute('loading')).toBe('lazy');
+    });
   });
 
   describe('référencement', () => {
@@ -112,11 +150,7 @@ describe('Page d’accueil', () => {
       for (const image of page.querySelectorAll('img')) {
         expect(image.getAttribute('alt')?.trim(), image.getAttribute('src') ?? '').toBeTruthy();
       }
-      const hero = page.querySelector('.public-hero-art')!;
-      expect(hero.getAttribute('fetchpriority')).toBe('high');
-      expect(hero.getAttribute('width')).toBe('1800');
-      expect(hero.getAttribute('height')).toBe('675');
-      expect(page.querySelector('.public-footer img')?.getAttribute('loading')).toBe('lazy');
+      expect(page.querySelector('.home-footer img')?.getAttribute('loading')).toBe('lazy');
     });
 
     it('explique comment adhérer et répond aux questions courantes, avec des liens explicites', () => {

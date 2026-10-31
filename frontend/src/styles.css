@@ -5946,3 +5946,554 @@ textarea[aria-invalid='true'] {
     border-top: 1px solid var(--line);
   }
 }
+
+/* ==== Accueil ====
+   Page d'accueil publique : l'illustration en fond de l'en-tête, un bandeau vert avec le motif en losanges de la
+   carte de membre, des sections vert pâle, un appel final sur l'illustration. Classes `home-*` seulement : les
+   anciens styles `public-*` restent pour les autres pages publiques. */
+.home {
+  --home-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cpath d='M28 4 52 28 28 52 4 28Z' fill='none' stroke='%23f7c84a' stroke-opacity='.17' stroke-width='1.5'/%3E%3Cpath d='M28 16 40 28 28 40 16 28Z' fill='none' stroke='%23f7c84a' stroke-opacity='.11' stroke-width='1.5'/%3E%3C/svg%3E");
+  --home-pattern-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cpath d='M28 4 52 28 28 52 4 28Z' fill='none' stroke='%23006c47' stroke-opacity='.10' stroke-width='1.5'/%3E%3Cpath d='M28 16 40 28 28 40 16 28Z' fill='none' stroke='%23006c47' stroke-opacity='.07' stroke-width='1.5'/%3E%3C/svg%3E");
+  --home-red: #d4313c;
+  --home-ink: #10241a;
+  --home-muted: #4a5b51;
+  --home-pale: #eef6f0;
+  background: #fff;
+  color: var(--home-ink);
+  font-size: 18px;
+  line-height: 1.55;
+  overflow-x: clip;
+}
+.home h1,
+.home h2,
+.home h3,
+.home p {
+  margin: 0;
+}
+.home :focus-visible {
+  outline-color: var(--green-700);
+}
+.home-values :focus-visible,
+.home-cta :focus-visible,
+.home-footer :focus-visible {
+  outline-color: #fff;
+}
+.home .btn {
+  min-height: 52px;
+  padding: 0 26px;
+  border-width: 2px;
+  border-radius: 10px;
+  font-size: 17px;
+}
+.home .btn-outline-dark {
+  border-color: var(--green-800);
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--green-900);
+}
+.home .btn-outline-dark:hover {
+  background: #fff;
+}
+.home .btn-outline-light {
+  border-color: rgba(255, 255, 255, 0.7);
+  background: transparent;
+  color: #fff;
+}
+.home .btn-outline-light:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.home-ribbon {
+  height: 6px;
+  background: linear-gradient(90deg, var(--green-800) 0 33.3%, var(--gold) 33.3% 66.6%, var(--home-red) 66.6%);
+}
+
+/* En-tête : l'illustration prend toute la largeur, le titre est posé sur le ciel clair à gauche. */
+.home-hero {
+  position: relative;
+  min-height: 720px;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+  isolation: isolate;
+  background: #fbf8ee;
+}
+.home-hero-art {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: -3;
+  height: 118%;
+  width: auto;
+  max-width: none;
+}
+.home-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: linear-gradient(
+    90deg,
+    rgba(251, 248, 238, 0.97) 0%,
+    rgba(251, 248, 238, 0.9) 30%,
+    rgba(251, 248, 238, 0.45) 45%,
+    rgba(251, 248, 238, 0) 58%
+  );
+}
+.home-hero::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: -1;
+  height: 200px;
+  background: linear-gradient(180deg, rgba(0, 88, 58, 0), var(--green-900) 96%);
+  pointer-events: none;
+}
+.home-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 18px 72px;
+}
+.home-logo img {
+  height: 54px;
+  width: auto;
+}
+.home-top nav {
+  display: flex;
+  gap: 30px;
+  color: var(--green-950);
+  font-weight: 600;
+}
+.home-top nav a:hover {
+  color: var(--green-700);
+}
+.home-top-actions {
+  display: flex;
+  gap: 10px;
+}
+.home-top .btn {
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.home-hero-copy {
+  align-self: center;
+  max-width: 700px;
+  padding: 20px 72px 120px;
+}
+.home-hero h1 {
+  color: var(--green-950);
+  font-size: 80px;
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+}
+.home-hero h1 em {
+  color: var(--green-700);
+  font-style: normal;
+}
+.home .home-lead {
+  max-width: 470px;
+  margin: 22px 0 30px;
+  color: #1d3a2b;
+  font-size: 20px;
+}
+.home-hero-actions,
+.home-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* Bandeau des quatre mots de la carte de membre. */
+.home-values {
+  padding: 40px 72px 56px;
+  background: var(--green-900) var(--home-pattern);
+  color: #fff;
+}
+.home-values ul {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  list-style: none;
+  text-align: center;
+}
+.home-values li {
+  position: relative;
+  padding: 6px 12px;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.home-values li + li::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  background: var(--gold);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+/* « Pourquoi TABAXI » : texte et illustration recadrée dans un cadre doré décalé. */
+.home-why {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 96px 72px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 72px;
+  align-items: center;
+}
+.home h2 {
+  color: var(--green-950);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.home-why h2,
+.home-steps h2 {
+  margin-bottom: 18px;
+  font-size: 46px;
+  line-height: 1.06;
+}
+.home-why p {
+  margin-bottom: 14px;
+  color: var(--home-muted);
+  font-size: 19px;
+}
+.home-link {
+  display: inline-block;
+  border-bottom: 2px solid var(--gold);
+  color: var(--green-800);
+  font-weight: 700;
+}
+.home-frame-box {
+  position: relative;
+}
+.home-frame-box::before {
+  content: '';
+  position: absolute;
+  inset: 16px -16px -16px 16px;
+  border: 3px solid var(--gold);
+  border-radius: 18px;
+}
+.home-frame {
+  position: relative;
+  z-index: 1;
+  aspect-ratio: 5 / 4;
+  border-radius: 18px;
+  background: url('/hero-tabaxi-1800.webp') 62% 62% / 230% no-repeat;
+  box-shadow: 0 24px 60px rgba(0, 58, 39, 0.25);
+}
+
+/* Trois étapes, et le modèle de la carte de membre. */
+.home-steps {
+  padding: 96px 72px;
+  background: var(--home-pale) var(--home-pattern-light);
+}
+.home-steps-in {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 64px;
+  align-items: center;
+}
+.home-steps h2 {
+  margin-bottom: 28px;
+}
+.home-steps ol {
+  margin: 0 0 26px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.home-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 54px 1fr;
+  column-gap: 18px;
+  padding: 18px 0;
+  counter-increment: step;
+}
+.home-steps li::before {
+  content: counter(step);
+  grid-row: 1 / span 2;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--green-900);
+  box-shadow: 0 0 0 6px var(--home-pale);
+  color: var(--gold);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+}
+.home-steps li + li::after {
+  content: '';
+  position: absolute;
+  top: -22px;
+  left: 26px;
+  width: 2px;
+  height: 40px;
+  background: var(--gold);
+}
+.home-steps h3 {
+  grid-column: 2;
+  color: var(--green-950);
+  font-size: 22px;
+  font-weight: 700;
+}
+.home-steps li p {
+  grid-column: 2;
+  color: var(--home-muted);
+}
+.home-card {
+  margin: 0;
+}
+.home-card img {
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+  box-shadow: 0 30px 60px rgba(0, 58, 39, 0.3);
+  transform: rotate(-3deg);
+}
+.home-card figcaption {
+  margin-top: 22px;
+  color: var(--home-muted);
+  font-size: 16px;
+  text-align: center;
+}
+
+/* Questions fréquentes : deux colonnes, sur fond blanc. */
+.home-faq {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 96px 72px;
+}
+.home-faq h2 {
+  margin-bottom: 28px;
+  font-size: 40px;
+  line-height: 1.1;
+}
+.home-faq > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 56px;
+}
+.home-faq article {
+  padding: 22px 0;
+  border-top: 1px solid #d7e3da;
+}
+.home-faq h3 {
+  margin-bottom: 6px;
+  color: var(--green-950);
+  font-size: 20px;
+}
+.home-faq p {
+  color: var(--home-muted);
+}
+.home-faq p a {
+  color: var(--green-800);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Appel final : l'illustration revient, assombrie, pour que le texte reste lisible. */
+.home-cta {
+  position: relative;
+  min-height: 460px;
+  display: grid;
+  align-items: center;
+  padding: 72px;
+  background: var(--green-950) url('/hero-tabaxi-1800.webp') 88% 70% / cover no-repeat;
+  color: #fff;
+}
+.home-cta::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(2, 58, 39, 0.96) 0%, rgba(2, 58, 39, 0.86) 45%, rgba(2, 58, 39, 0.35) 100%);
+}
+.home-cta-in {
+  position: relative;
+  max-width: 640px;
+}
+.home-cta h2 {
+  color: #fff;
+  font-size: 56px;
+  line-height: 1.02;
+}
+.home-cta p {
+  margin: 16px 0 28px;
+  color: #d9efe2;
+  font-size: 20px;
+}
+
+.home-footer {
+  padding: 40px 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  background: var(--green-950) var(--home-pattern);
+  color: #cfe6d9;
+  font-size: 15px;
+}
+.home-footer img {
+  height: 50px;
+  width: auto;
+}
+.home-footer p {
+  max-width: 420px;
+}
+.home-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+.home-footer nav a {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+}
+.home-footer nav a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+/* Téléphone et petite tablette. */
+@media (max-width: 980px) {
+  .home-top,
+  .home-hero-copy,
+  .home-values,
+  .home-why,
+  .home-steps,
+  .home-faq,
+  .home-cta,
+  .home-footer {
+    padding-right: 32px;
+    padding-left: 32px;
+  }
+  .home-top nav {
+    display: none;
+  }
+  .home-why,
+  .home-steps-in {
+    grid-template-columns: 1fr;
+    gap: 48px;
+  }
+  .home-values li {
+    font-size: 28px;
+  }
+}
+@media (max-width: 760px) {
+  .home {
+    font-size: 17px;
+  }
+  .home-top {
+    padding: 12px 16px;
+  }
+  .home-logo img {
+    height: 42px;
+  }
+  .home-top .btn {
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+  .home-hero {
+    min-height: 640px;
+  }
+  .home-hero-art {
+    width: 100%;
+    height: 62%;
+    object-fit: cover;
+    object-position: 66% bottom;
+  }
+  .home-hero::before {
+    background: linear-gradient(
+      180deg,
+      rgba(251, 248, 238, 0.98) 0%,
+      rgba(251, 248, 238, 0.9) 46%,
+      rgba(251, 248, 238, 0) 72%
+    );
+  }
+  .home-hero-copy {
+    align-self: start;
+    padding: 12px 20px 40px;
+  }
+  .home-hero h1 {
+    font-size: 46px;
+  }
+  .home .home-lead {
+    max-width: none;
+    margin: 14px 0 20px;
+    font-size: 18px;
+  }
+  .home-hero-actions,
+  .home-cta-actions {
+    flex-direction: column;
+  }
+  .home-hero-actions .btn,
+  .home-cta-actions .btn,
+  .home-steps .btn {
+    width: 100%;
+  }
+  .home-values {
+    padding: 28px 20px 40px;
+  }
+  .home-values ul {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 14px;
+  }
+  .home-values li {
+    font-size: 20px;
+  }
+  .home-values li:nth-child(3)::before {
+    display: none;
+  }
+  .home-why,
+  .home-steps,
+  .home-faq {
+    padding: 56px 20px;
+  }
+  .home-why {
+    gap: 44px;
+  }
+  .home-why h2,
+  .home-steps h2 {
+    font-size: 34px;
+  }
+  .home-frame-box::before {
+    inset: 12px -8px -12px 8px;
+  }
+  .home-faq h2 {
+    font-size: 32px;
+  }
+  .home-faq > div {
+    grid-template-columns: 1fr;
+  }
+  .home-cta {
+    min-height: 420px;
+    padding: 56px 20px;
+  }
+  .home-cta h2 {
+    font-size: 38px;
+  }
+  .home-footer {
+    flex-direction: column;
+    padding: 32px 20px;
+    text-align: center;
+  }
+  .home-footer nav {
+    justify-content: center;
+  }
+}
