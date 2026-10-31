@@ -5947,14 +5947,17 @@ textarea[aria-invalid='true'] {
   }
 }
 
+:root {
+  --home-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cpath d='M28 4 52 28 28 52 4 28Z' fill='none' stroke='%23f7c84a' stroke-opacity='.17' stroke-width='1.5'/%3E%3Cpath d='M28 16 40 28 28 40 16 28Z' fill='none' stroke='%23f7c84a' stroke-opacity='.11' stroke-width='1.5'/%3E%3C/svg%3E");
+  --home-pattern-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cpath d='M28 4 52 28 28 52 4 28Z' fill='none' stroke='%23006c47' stroke-opacity='.10' stroke-width='1.5'/%3E%3Cpath d='M28 16 40 28 28 40 16 28Z' fill='none' stroke='%23006c47' stroke-opacity='.07' stroke-width='1.5'/%3E%3C/svg%3E");
+  --home-red: #d4313c;
+}
+
 /* ==== Accueil ====
    Page d'accueil publique : l'illustration en fond de l'en-tête, un bandeau vert avec le motif en losanges de la
    carte de membre, des sections vert pâle, un appel final sur l'illustration. Classes `home-*` seulement : les
    anciens styles `public-*` restent pour les autres pages publiques. */
 .home {
-  --home-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cpath d='M28 4 52 28 28 52 4 28Z' fill='none' stroke='%23f7c84a' stroke-opacity='.17' stroke-width='1.5'/%3E%3Cpath d='M28 16 40 28 28 40 16 28Z' fill='none' stroke='%23f7c84a' stroke-opacity='.11' stroke-width='1.5'/%3E%3C/svg%3E");
-  --home-pattern-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cpath d='M28 4 52 28 28 52 4 28Z' fill='none' stroke='%23006c47' stroke-opacity='.10' stroke-width='1.5'/%3E%3Cpath d='M28 16 40 28 28 40 16 28Z' fill='none' stroke='%23006c47' stroke-opacity='.07' stroke-width='1.5'/%3E%3C/svg%3E");
-  --home-red: #d4313c;
   --home-ink: #10241a;
   --home-muted: #4a5b51;
   --home-pale: #eef6f0;
@@ -6524,5 +6527,309 @@ textarea[aria-invalid='true'] {
   }
   .home-footer nav {
     justify-content: center;
+  }
+}
+
+/* ==== Pages publiques ====
+   Cadre commun `app-split-shell` pour l'adhésion, la connexion, les mots de passe, l'invitation, la confirmation
+   et la confidentialité : un panneau vert à gauche (motif de la carte, illustration, étapes), le contenu sur fond
+   blanc à droite. Sur téléphone, le panneau devient un bandeau. Classes `split-*` ; les formulaires gardent
+   leurs classes (`auth-form`, `enrollment-form`…), seuls leurs cadres de carte sont retirés ici. */
+.split-page {
+  position: relative;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(380px, 5fr) 6fr;
+  background: #fff;
+  color: var(--home-ink);
+}
+.split-page::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 5;
+  height: 6px;
+  background: linear-gradient(90deg, var(--green-800) 0 33.3%, var(--gold) 33.3% 66.6%, var(--home-red) 66.6%);
+}
+.split-aside {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  min-height: 560px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 44px 52px 0;
+  background: var(--green-900) var(--home-pattern);
+  color: #fff;
+}
+.split-logo img {
+  height: 52px;
+  width: auto;
+}
+.split-copy {
+  max-width: 420px;
+  margin-top: 10vh;
+}
+.split-copy h1 {
+  margin: 0;
+  color: #fff;
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}
+.split-copy p {
+  margin: 16px 0 0;
+  color: #d9efe2;
+  font-size: 18px;
+  line-height: 1.55;
+}
+.split-copy .btn {
+  margin-top: 24px;
+}
+.split-aside .btn-outline-light {
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  background: transparent;
+  color: #fff;
+}
+.split-aside .btn-outline-light:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.split-art {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -2;
+  width: 100%;
+  height: 52%;
+  object-fit: cover;
+  object-position: 64% bottom;
+  /* L'illustration sort du vert par un fondu : pas de ligne dure entre le panneau et l'image. */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.55) 30%, #000 62%);
+  mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.55) 30%, #000 62%);
+}
+.split-steps {
+  margin: 34px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+  list-style: none;
+}
+.split-steps li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #cfe6d9;
+  font-size: 18px;
+  font-weight: 600;
+}
+.split-steps b {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-radius: 50%;
+  font-size: 17px;
+  font-weight: 800;
+}
+.split-steps .done b {
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+.split-steps .current {
+  color: #fff;
+}
+.split-steps .current b {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--green-950);
+}
+
+.split-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 30px 56px 56px;
+  background: #fff;
+}
+.split-back {
+  align-self: flex-end;
+  padding: 8px 0;
+  color: var(--green-800);
+  font-weight: 700;
+}
+.split-content {
+  width: 100%;
+  max-width: 560px;
+  margin: auto;
+  padding: 24px 0;
+}
+/* Les anciens cadres de carte disparaissent : le contenu repose directement sur le fond blanc. */
+.split-content .auth-panel,
+.split-content .auth-form,
+.split-content .enrollment-form,
+.split-content .confirmation-card,
+.split-content .policy-copy {
+  width: 100%;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.split-content .eyebrow,
+.split-content .enrollment-form-header > span {
+  display: none;
+}
+.split-content .enrollment-form-header {
+  display: block;
+  margin-bottom: 22px;
+}
+.split-content h1,
+.split-content .auth-form h2,
+.split-content .policy-title {
+  margin: 0 0 10px;
+  color: var(--green-950);
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+.split-content label {
+  color: var(--home-ink);
+  font-size: 15.5px;
+  font-weight: 700;
+}
+.split-content input:not([type='checkbox']):not([type='radio']),
+.split-content select,
+.split-content textarea {
+  min-height: 50px;
+  border: 1.5px solid #c3d2c8;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 17px;
+}
+.split-content input:not([type='checkbox']):not([type='radio']):focus,
+.split-content select:focus,
+.split-content textarea:focus {
+  border-color: var(--green-700);
+  box-shadow: 0 0 0 3px rgba(7, 113, 74, 0.18);
+  outline: none;
+}
+/* Champ avec pictogramme : le cadre est celui de l'enveloppe, pas celui du champ (sinon, deux cadres imbriqués). */
+.split-content .input-with-icon {
+  min-height: 50px;
+  border: 1.5px solid #c3d2c8;
+  border-radius: 10px;
+}
+.split-content .input-with-icon:focus-within {
+  border-color: var(--green-700);
+  box-shadow: 0 0 0 3px rgba(7, 113, 74, 0.18);
+}
+.split-content .input-with-icon input:not([type='checkbox']):not([type='radio']) {
+  min-height: 46px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.split-content .btn-green,
+.split-content .btn-wide {
+  min-height: 54px;
+  border-radius: 10px;
+  font-size: 17px;
+}
+.split-content .enrollment-form-footer .btn,
+.split-content .auth-form > .btn {
+  width: 100%;
+}
+.split-content .policy-copy h2 {
+  margin: 30px 0 8px;
+  color: var(--green-900);
+  font-size: 22px;
+  font-weight: 800;
+}
+.split-content .policy-copy p {
+  color: var(--home-muted);
+  font-size: 18px;
+  line-height: 1.6;
+}
+.split-content .policy-note {
+  margin-top: 28px;
+  padding: 16px 18px;
+  border: 0;
+  border-left: 5px solid var(--gold);
+  border-radius: 8px;
+  background: #fff8dc;
+  color: #5b4200;
+}
+
+@media (max-width: 980px) {
+  .split-page {
+    grid-template-columns: 1fr;
+  }
+  .split-aside {
+    position: relative;
+    height: auto;
+    min-height: 0;
+    padding: 28px 24px 30px;
+  }
+  .split-art {
+    display: none;
+  }
+  .split-logo img {
+    height: 44px;
+  }
+  .split-copy {
+    max-width: none;
+    margin-top: 22px;
+  }
+  .split-copy h1 {
+    font-size: 32px;
+  }
+  .split-copy p {
+    margin-top: 10px;
+    font-size: 17px;
+  }
+  .split-steps {
+    margin-top: 20px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .split-steps li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 13.5px;
+    line-height: 1.25;
+  }
+  .split-steps b {
+    width: 30px;
+    height: 30px;
+    font-size: 14px;
+  }
+  .split-main {
+    padding: 14px 20px 40px;
+  }
+  .split-back {
+    align-self: flex-start;
+  }
+  .split-content {
+    max-width: none;
+    margin: 0;
+    padding: 10px 0 0;
+  }
+  .split-content h1,
+  .split-content .auth-form h2,
+  .split-content .policy-title {
+    font-size: 28px;
   }
 }

@@ -3,90 +3,86 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { readProblem } from '../core/api-problem';
 import { AuthService } from '../core/auth.service';
 import { InvitationInfo, InvitationService } from '../core/invitation.service';
-import { PublicHeader } from '../shared/public-header';
+import { SplitShell } from '../shared/split-shell';
 import { UiIcon } from '../shared/ui-icon';
 
 type Step = 'checking' | 'form' | 'refused';
 
 @Component({
   selector: 'app-invitation-page',
-  imports: [PublicHeader, RouterLink, UiIcon],
+  imports: [SplitShell, RouterLink, UiIcon],
   template: `
-    <main class="public-canvas auth-canvas">
-      <section class="public-frame auth-frame">
-        <app-public-header [minimal]="true" />
-        <div class="auth-layout">
-          <aside class="auth-story">
-            <p class="overline"><span></span>Espace sécurisé</p>
-            <h1>Rejoindre le bureau exécutif.</h1>
-            <p>L’invitation reçue par courriel est valable 7 jours et ne sert qu’une fois.</p>
-          </aside>
+    <app-split-shell>
+      <div aside>
+        <h1>Rejoindre le bureau exécutif.</h1>
+        <p>L’invitation reçue par courriel est valable 7 jours et ne sert qu’une fois.</p>
+      </div>
 
-          <section class="auth-panel">
-            @switch (step()) {
-              @case ('checking') {
-                <p class="form-notice" role="status">Vérification de votre lien…</p>
-              }
-              @case ('refused') {
-                <div class="submit-success" role="alert">
-                  <h2>Invitation inutilisable</h2>
-                  <p>{{ error() }}</p>
-                  <a class="btn btn-outline" routerLink="/connexion">Se connecter</a>
-                </div>
-              }
-              @default {
-                <form class="auth-form" (submit)="submit($event)">
-                  <p class="eyebrow">Invitation</p>
-                  <h2>Choisir mon mot de passe</h2>
-                  @if (info(); as person) {
-                    <p>
-                      {{ person.first_name }} {{ person.last_name }} · {{ person.role_label }}
-                      @if (person.territory_name) { · {{ person.territory_name }} }
-                    </p>
+      <section class="auth-panel">
+        @switch (step()) {
+          @case ('checking') {
+            <p class="form-notice" role="status">Vérification de votre lien…</p>
+          }
+          @case ('refused') {
+            <div class="submit-success" role="alert">
+              <h2>Invitation inutilisable</h2>
+              <p>{{ error() }}</p>
+              <a class="btn btn-outline" routerLink="/connexion">Se connecter</a>
+            </div>
+          }
+          @default {
+            <form class="auth-form" (submit)="submit($event)">
+              <p class="eyebrow">Invitation</p>
+              <h2>Choisir mon mot de passe</h2>
+              @if (info(); as person) {
+                <p>
+                  {{ person.first_name }} {{ person.last_name }} · {{ person.role_label }}
+                  @if (person.territory_name) {
+                    · {{ person.territory_name }}
                   }
-                  @if (error()) {
-                    <p class="form-alert" role="alert">{{ error() }}</p>
-                  }
-                  <label>
-                    Nouveau mot de passe
-                    <span class="input-with-icon"
-                      ><ui-icon name="key" /><input
-                        type="password"
-                        name="password"
-                        autocomplete="new-password"
-                        placeholder="10 caractères minimum"
-                        minlength="10"
-                        required
-                    /></span>
-                    @if (fieldErrors()['password']; as message) {
-                      <span class="field-error" role="alert">{{ message }}</span>
-                    }
-                  </label>
-                  <label>
-                    Confirmer le mot de passe
-                    <span class="input-with-icon"
-                      ><ui-icon name="key" /><input
-                        type="password"
-                        name="passwordConfirm"
-                        autocomplete="new-password"
-                        placeholder="Répétez le mot de passe"
-                        minlength="10"
-                        required
-                    /></span>
-                    @if (fieldErrors()['password_confirm']; as message) {
-                      <span class="field-error" role="alert">{{ message }}</span>
-                    }
-                  </label>
-                  <button class="btn btn-green btn-wide" type="submit" [disabled]="busy()">
-                    {{ busy() ? 'Enregistrement…' : 'Accepter l’invitation' }}
-                  </button>
-                </form>
+                </p>
               }
-            }
-          </section>
-        </div>
+              @if (error()) {
+                <p class="form-alert" role="alert">{{ error() }}</p>
+              }
+              <label>
+                Nouveau mot de passe
+                <span class="input-with-icon"
+                  ><ui-icon name="key" /><input
+                    type="password"
+                    name="password"
+                    autocomplete="new-password"
+                    placeholder="10 caractères minimum"
+                    minlength="10"
+                    required
+                /></span>
+                @if (fieldErrors()['password']; as message) {
+                  <span class="field-error" role="alert">{{ message }}</span>
+                }
+              </label>
+              <label>
+                Confirmer le mot de passe
+                <span class="input-with-icon"
+                  ><ui-icon name="key" /><input
+                    type="password"
+                    name="passwordConfirm"
+                    autocomplete="new-password"
+                    placeholder="Répétez le mot de passe"
+                    minlength="10"
+                    required
+                /></span>
+                @if (fieldErrors()['password_confirm']; as message) {
+                  <span class="field-error" role="alert">{{ message }}</span>
+                }
+              </label>
+              <button class="btn btn-green btn-wide" type="submit" [disabled]="busy()">
+                {{ busy() ? 'Enregistrement…' : 'Accepter l’invitation' }}
+              </button>
+            </form>
+          }
+        }
       </section>
-    </main>
+    </app-split-shell>
   `,
 })
 export class InvitationPage {
