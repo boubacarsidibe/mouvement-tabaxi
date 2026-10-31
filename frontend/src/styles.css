@@ -6394,6 +6394,35 @@ textarea[aria-invalid='true'] {
     font-size: 28px;
   }
 }
+/* Tablette et petit portable : le titre passe au-dessus de l'illustration, comme sur téléphone, pour ne pas se poser
+   sur les personnages (ils se rapprochent du texte quand l'écran se resserre). */
+@media (max-width: 1180px) {
+  .home-hero {
+    min-height: 700px;
+  }
+  .home-hero-art {
+    width: 100%;
+    height: 60%;
+    object-fit: cover;
+    object-position: 66% bottom;
+  }
+  .home-hero::before {
+    background: linear-gradient(
+      180deg,
+      rgba(251, 248, 238, 0.98) 0%,
+      rgba(251, 248, 238, 0.9) 46%,
+      rgba(251, 248, 238, 0) 72%
+    );
+  }
+  .home-hero-copy {
+    align-self: start;
+    max-width: 640px;
+    padding: 28px 32px 40px;
+  }
+  .home-hero h1 {
+    font-size: 58px;
+  }
+}
 @media (max-width: 760px) {
   .home {
     font-size: 17px;
