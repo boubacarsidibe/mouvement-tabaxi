@@ -2,92 +2,87 @@ import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { readProblem } from '../core/api-problem';
 import { PasswordService } from '../core/password.service';
-import { PublicHeader } from '../shared/public-header';
+import { AccessFrame } from '../shared/access-frame';
+import { PasswordPair } from '../shared/password-pair';
 import { UiIcon } from '../shared/ui-icon';
 
 type Step = 'checking' | 'form' | 'done' | 'refused';
 
 @Component({
   selector: 'app-reset-password-page',
-  imports: [PublicHeader, RouterLink, UiIcon],
+  imports: [AccessFrame, PasswordPair, RouterLink, UiIcon],
   template: `
-    <main class="public-canvas auth-canvas">
-      <section class="public-frame auth-frame">
-        <app-public-header [minimal]="true" />
-        <div class="auth-layout">
-          <aside class="auth-story">
-            <p class="overline"><span></span>Espace sécurisé</p>
+    <app-access-frame
+      outline="Espace"
+      gold="Membres TABAXI"
+      roles="Membres · Coordonnateurs · Fondateurs"
+    >
+      @switch (step()) {
+        @case ('checking') {
+          <div class="access-state" role="status">
+            <span class="login-sent-icon" aria-hidden="true"
+              ><ui-icon class="access-spin" name="loader"
+            /></span>
+            <p class="login-eyebrow">Un instant</p>
+            <h1>Vérification de votre lien…</h1>
+            <p class="access-intro">
+              Nous vérifions que le lien reçu par courriel est toujours valable.
+            </p>
+          </div>
+        }
+        @case ('refused') {
+          <div class="access-state" role="alert">
+            <span class="login-sent-icon is-bad" aria-hidden="true"><ui-icon name="alert" /></span>
+            <p class="login-eyebrow">Lien inutilisable</p>
+            <h1>{{ error() }}</h1>
+            <p class="access-intro">
+              Les liens de réinitialisation sont valables une heure et ne servent qu’une fois.
+              Demandez-en un nouveau : il arrive en quelques minutes.
+            </p>
+            <a class="login-primary" routerLink="/mot-de-passe-oublie"
+              >Demander un nouveau lien <ui-icon name="arrow-right"
+            /></a>
+          </div>
+        }
+        @case ('done') {
+          <div class="access-state" role="status">
+            <span class="login-sent-icon" aria-hidden="true"><ui-icon name="check" /></span>
+            <p class="login-eyebrow">C’est fait</p>
+            <h1>Mot de passe modifié.</h1>
+            <p class="access-intro">
+              Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.
+            </p>
+            <a class="login-primary" routerLink="/connexion"
+              >Se connecter <ui-icon name="arrow-right"
+            /></a>
+          </div>
+        }
+        @default {
+          <form class="access-form" (submit)="submit($event)">
+            <p class="login-eyebrow">Réinitialisation</p>
             <h1>Choisir un nouveau mot de passe.</h1>
-            <p>Le lien reçu par courriel est valable une heure et ne sert qu’une fois.</p>
-          </aside>
-
-          <section class="auth-panel">
-            @switch (step()) {
-              @case ('checking') {
-                <p class="form-notice" role="status">Vérification de votre lien…</p>
-              }
-              @case ('refused') {
-                <div class="submit-success" role="alert">
-                  <h2>Lien inutilisable</h2>
-                  <p>{{ error() }}</p>
-                  <a class="btn btn-green" routerLink="/mot-de-passe-oublie">Demander un nouveau lien</a>
-                </div>
-              }
-              @case ('done') {
-                <div class="submit-success" role="status">
-                  <span>✓</span>
-                  <h2>Mot de passe modifié</h2>
-                  <p>Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.</p>
-                  <a class="btn btn-green" routerLink="/connexion">Se connecter</a>
-                </div>
-              }
-              @default {
-                <form class="auth-form" (submit)="submit($event)">
-                  <p class="eyebrow">Réinitialisation</p>
-                  <h2>Nouveau mot de passe</h2>
-                  @if (error()) {
-                    <p class="form-alert" role="alert">{{ error() }}</p>
-                  }
-                  <label>
-                    Nouveau mot de passe
-                    <span class="input-with-icon"
-                      ><ui-icon name="key" /><input
-                        type="password"
-                        name="password"
-                        autocomplete="new-password"
-                        placeholder="10 caractères minimum"
-                        minlength="10"
-                        required
-                    /></span>
-                    @if (fieldErrors()['password']; as message) {
-                      <span class="field-error" role="alert">{{ message }}</span>
-                    }
-                  </label>
-                  <label>
-                    Confirmer le mot de passe
-                    <span class="input-with-icon"
-                      ><ui-icon name="key" /><input
-                        type="password"
-                        name="passwordConfirm"
-                        autocomplete="new-password"
-                        placeholder="Répétez le mot de passe"
-                        minlength="10"
-                        required
-                    /></span>
-                    @if (fieldErrors()['password_confirm']; as message) {
-                      <span class="field-error" role="alert">{{ message }}</span>
-                    }
-                  </label>
-                  <button class="btn btn-green btn-wide" type="submit" [disabled]="busy()">
-                    {{ busy() ? 'Enregistrement…' : 'Enregistrer le mot de passe' }}
-                  </button>
-                </form>
-              }
+            <p class="access-intro">
+              Le lien reçu par courriel est valable une heure et ne sert qu’une fois.
+            </p>
+            @if (error()) {
+              <p class="form-alert" role="alert">
+                <ui-icon name="alert" /><span>{{ error() }}</span>
+              </p>
             }
-          </section>
-        </div>
-      </section>
-    </main>
+            <app-password-pair [errors]="fieldErrors()" />
+            <button class="login-primary" type="submit" [disabled]="busy()">
+              {{ busy() ? 'Enregistrement…' : 'Enregistrer le mot de passe' }}
+              @if (!busy()) {
+                <ui-icon name="arrow-right" />
+              }
+            </button>
+            <p class="login-secure">
+              <ui-icon name="shield" /> Le lien ne sert qu’une fois · vos données restent protégées
+            </p>
+          </form>
+        }
+      }
+    </app-access-frame>
   `,
 })
 export class ResetPasswordPage {

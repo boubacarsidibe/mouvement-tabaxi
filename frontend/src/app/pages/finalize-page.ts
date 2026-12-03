@@ -4,158 +4,150 @@ import { ApiProblem, readProblem } from '../core/api-problem';
 import { AuthService } from '../core/auth.service';
 import { PHOTO_TOO_LARGE, PhotoService } from '../core/photo.service';
 import { RegistrationLinkInfo, RegistrationService } from '../core/registration.service';
+import { AccessFrame, initialsOf } from '../shared/access-frame';
+import { PasswordPair } from '../shared/password-pair';
 import { UiIcon } from '../shared/ui-icon';
 
 @Component({
   selector: 'app-finalize-page',
-  imports: [RouterLink, UiIcon],
+  imports: [AccessFrame, PasswordPair, RouterLink, UiIcon],
   template: `
-    <main class="public-canvas join-canvas join-v2">
-      <section class="public-frame join-frame">
-        <div class="enrollment-shell">
-          <section class="enrollment-main">
-            <header class="enrollment-topbar">
-              <a class="enrollment-logo" routerLink="/"
-                ><img src="logo-tabaxi-transparent.png" alt="Mouvement TABAXI, retour à l’accueil"
-              /></a>
-              <a class="back-link" routerLink="/">← Retour à l’accueil</a>
-            </header>
-
-            @if (loading()) {
-              <p class="form-notice" role="status">Vérification de votre lien…</p>
-            } @else if (link(); as info) {
-              <form class="enrollment-form" (submit)="submit($event)">
-                <header class="enrollment-form-header">
-                  <span><ui-icon name="key" /></span>
-                  <div>
-                    <p class="eyebrow">Profil membre</p>
-                    <h1>Finalisez votre adhésion, {{ info.first_name }}</h1>
-                    <p>
-                      Votre demande est acceptée. {{ info.last_name }} {{ info.first_name }} ·
-                      {{ info.email }} · {{ info.territory.path }}.
-                    </p>
-                  </div>
-                </header>
-
-                @if (error()) {
-                  <p class="form-alert" role="alert">{{ error() }}</p>
-                }
-
-                <label
-                  >Adresse complète <em>*</em
-                  ><input
-                    name="address"
-                    autocomplete="street-address"
-                    maxlength="255"
-                    placeholder="Numéro, rue, quartier, ville"
-                    required
-                    [attr.aria-invalid]="fieldErrors()['address'] ? 'true' : null"
-                  />
-                  @if (fieldErrors()['address']; as message) {
-                    <span class="field-error" role="alert">{{ message }}</span>
-                  }
-                </label>
-                <label
-                  >Téléphone (facultatif)
-                  <input
-                    type="tel"
-                    name="phone"
-                    autocomplete="tel"
-                    placeholder="+221 77 000 00 00"
-                    [attr.aria-invalid]="fieldErrors()['phone'] ? 'true' : null"
-                  />
-                  @if (fieldErrors()['phone']; as message) {
-                    <span class="field-error" role="alert">{{ message }}</span>
-                  }
-                </label>
-                <label
-                  >Photo de profil <em>*</em>
-                  <input
-                    type="file"
-                    name="photo"
-                    accept="image/jpeg,image/png"
-                    required
-                    (change)="photoChosen($event)"
-                    [attr.aria-invalid]="fieldErrors()['photo'] ? 'true' : null"
-                  />
-                  <small>JPG ou PNG · les photos lourdes sont réduites avant l’envoi</small>
-                  @if (preparingPhoto()) {
-                    <small role="status">Préparation de la photo…</small>
-                  }
-                  @if (fieldErrors()['photo']; as message) {
-                    <span class="field-error" role="alert">{{ message }}</span>
-                  }
-                </label>
-                <div class="field-grid">
-                  <label
-                    >Créer un mot de passe <em>*</em
-                    ><input
-                      type="password"
-                      name="password"
-                      autocomplete="new-password"
-                      placeholder="10 caractères minimum"
-                      minlength="10"
-                      required
-                      [attr.aria-invalid]="fieldErrors()['password'] ? 'true' : null"
-                    />
-                    @if (fieldErrors()['password']; as message) {
-                      <span class="field-error" role="alert">{{ message }}</span>
-                    }
-                  </label>
-                  <label
-                    >Confirmer le mot de passe <em>*</em
-                    ><input
-                      type="password"
-                      name="passwordConfirm"
-                      autocomplete="new-password"
-                      placeholder="Répétez le mot de passe"
-                      minlength="10"
-                      required
-                      [attr.aria-invalid]="fieldErrors()['password_confirm'] ? 'true' : null"
-                    />
-                    @if (fieldErrors()['password_confirm']; as message) {
-                      <span class="field-error" role="alert">{{ message }}</span>
-                    }
-                  </label>
-                </div>
-                <label class="enrollment-consent"
-                  ><input type="checkbox" name="rules" required /><span
-                    >J’accepte les statuts et le règlement intérieur du Mouvement TABAXI.</span
-                  >
-                  @if (fieldErrors()['accept_rules']; as message) {
-                    <span class="field-error" role="alert">{{ message }}</span>
-                  }
-                </label>
-
-                <footer class="enrollment-form-footer">
-                  <p>
-                    <ui-icon name="key" /><span
-                      ><strong>Lien à usage unique</strong>Il expire le
-                      {{ expiry(info.expires_at) }}.</span
-                    >
-                  </p>
-                  <button class="btn btn-green" type="submit" [disabled]="busy()">
-                    {{ busy() ? 'Création du compte…' : 'Finaliser mon adhésion' }}
-                    <span>→</span>
-                  </button>
-                </footer>
-              </form>
-            } @else {
-              <div class="submit-success enrollment-success" role="alert">
-                <span>!</span>
-                <p class="eyebrow">Lien inutilisable</p>
-                <h1>{{ problem()?.message }}</h1>
-                @if (problem()?.code === 'link_used') {
-                  <a class="btn btn-green" routerLink="/connexion">Me connecter</a>
-                } @else {
-                  <a class="btn btn-outline" routerLink="/">Retour à l’accueil</a>
-                }
-              </div>
-            }
-          </section>
+    <app-access-frame [wide]="true" [step]="3" outline="Bienvenue" gold="au Mouvement TABAXI">
+      @if (loading()) {
+        <div class="access-state" role="status">
+          <span class="login-sent-icon" aria-hidden="true"
+            ><ui-icon class="access-spin" name="loader"
+          /></span>
+          <p class="login-eyebrow">Un instant</p>
+          <h1>Vérification de votre lien…</h1>
+          <p class="access-intro">
+            Nous vérifions que le lien reçu par courriel est toujours valable.
+          </p>
         </div>
-      </section>
-    </main>
+      } @else if (link(); as info) {
+        <form class="access-form" (submit)="submit($event)">
+          <p class="login-eyebrow">Profil membre</p>
+          <h1>Finalisez votre adhésion, {{ info.first_name }}.</h1>
+          <p class="access-intro">Votre demande est acceptée : il reste quelques informations.</p>
+          <div class="access-who">
+            <span class="access-initials" aria-hidden="true">{{
+              initials(info.first_name, info.last_name)
+            }}</span>
+            <span
+              ><strong>{{ info.first_name }} {{ info.last_name }}</strong
+              ><small>{{ info.email }} · {{ info.territory.path }}</small></span
+            >
+          </div>
+
+          @if (error()) {
+            <p class="form-alert" role="alert">
+              <ui-icon name="alert" /><span>{{ error() }}</span>
+            </p>
+          }
+
+          <label class="login-label">
+            Adresse complète
+            <span class="login-field"
+              ><ui-icon name="home" /><input
+                name="address"
+                autocomplete="street-address"
+                maxlength="255"
+                placeholder="Numéro, rue, quartier, ville"
+                required
+                [attr.aria-invalid]="fieldErrors()['address'] ? 'true' : null"
+            /></span>
+            @if (fieldErrors()['address']; as message) {
+              <span class="field-error" role="alert">{{ message }}</span>
+            }
+          </label>
+          <div class="access-grid">
+            <label class="login-label">
+              <span>Téléphone <small>(facultatif)</small></span>
+              <span class="login-field"
+                ><ui-icon name="phone" /><input
+                  type="tel"
+                  name="phone"
+                  autocomplete="tel"
+                  placeholder="+221 77 000 00 00"
+                  [attr.aria-invalid]="fieldErrors()['phone'] ? 'true' : null"
+              /></span>
+              @if (fieldErrors()['phone']; as message) {
+                <span class="field-error" role="alert">{{ message }}</span>
+              }
+            </label>
+            <div class="login-label">
+              <span aria-hidden="true">Photo de profil</span>
+              <label class="access-photo">
+                <span class="access-photo-icon" aria-hidden="true"><ui-icon name="camera" /></span>
+                <span class="access-photo-text"
+                  ><strong>{{ photoName() || 'Choisir une photo' }}</strong
+                  ><small>JPG ou PNG · les photos lourdes sont réduites avant l’envoi</small></span
+                >
+                <input
+                  class="access-file"
+                  type="file"
+                  name="photo"
+                  accept="image/jpeg,image/png"
+                  aria-label="Photo de profil"
+                  required
+                  (change)="photoChosen($event)"
+                  [attr.aria-invalid]="fieldErrors()['photo'] ? 'true' : null"
+                />
+              </label>
+              @if (preparingPhoto()) {
+                <small role="status">Préparation de la photo…</small>
+              }
+              @if (fieldErrors()['photo']; as message) {
+                <span class="field-error" role="alert">{{ message }}</span>
+              }
+            </div>
+          </div>
+          <app-password-pair
+            label="Créer un mot de passe"
+            [sideBySide]="true"
+            [errors]="fieldErrors()"
+          />
+          <label class="access-check"
+            ><input type="checkbox" name="rules" required /><span
+              >J’accepte les statuts et le règlement intérieur du Mouvement TABAXI.</span
+            >
+            @if (fieldErrors()['accept_rules']; as message) {
+              <span class="field-error" role="alert">{{ message }}</span>
+            }
+          </label>
+
+          <button class="login-primary" type="submit" [disabled]="busy()">
+            {{ busy() ? 'Création du compte…' : 'Finaliser mon adhésion' }}
+            @if (!busy()) {
+              <ui-icon name="arrow-right" />
+            }
+          </button>
+          <p class="login-secure">
+            <ui-icon name="shield" /> Lien à usage unique · il expire le
+            {{ expiry(info.expires_at) }}
+          </p>
+        </form>
+      } @else {
+        <div class="access-state" role="alert">
+          <span class="login-sent-icon is-bad" aria-hidden="true"><ui-icon name="alert" /></span>
+          <p class="login-eyebrow">Lien inutilisable</p>
+          <h1>{{ problem()?.message }}</h1>
+          @if (problem()?.code === 'link_used') {
+            <p class="access-intro">
+              Votre compte est déjà créé : connectez-vous avec votre adresse courriel et votre mot
+              de passe.
+            </p>
+            <a class="login-primary" routerLink="/connexion"
+              >Me connecter <ui-icon name="arrow-right"
+            /></a>
+          } @else {
+            <a class="login-ghost" routerLink="/"
+              ><ui-icon name="arrow-left" /> Retour à l’accueil</a
+            >
+          }
+        </div>
+      }
+    </app-access-frame>
   `,
 })
 export class FinalizePage {
@@ -172,6 +164,8 @@ export class FinalizePage {
   protected readonly error = signal('');
   protected readonly fieldErrors = signal<Record<string, string>>({});
   protected readonly preparingPhoto = signal(false);
+  protected readonly photoName = signal('');
+  protected readonly initials = initialsOf;
   /** Photo choisie, réduite pendant que la personne remplit le reste du formulaire. */
   private photo: Promise<File | null> | null = null;
 
@@ -206,6 +200,7 @@ export class FinalizePage {
   protected photoChosen(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
+    this.photoName.set(file?.name ?? '');
     this.fieldErrors.update(({ photo: _removed, ...rest }) => rest);
     if (!file) {
       this.photo = null;
@@ -216,6 +211,7 @@ export class FinalizePage {
       (reduced) => reduced,
       () => {
         input.value = '';
+        this.photoName.set('');
         this.fieldErrors.update((errors) => ({ ...errors, photo: PHOTO_TOO_LARGE }));
         return null;
       },

@@ -97,6 +97,20 @@ describe('Formulaire de demande d’adhésion', () => {
     expect(communes).toEqual(['Sélectionnez une localité', 'Pikine', 'Rufisque', 'Podor']);
   });
 
+  it('compte les caractères de la motivation pendant la saisie', async () => {
+    await open();
+    const motivation = root.querySelector('textarea[name=motivation]') as HTMLTextAreaElement;
+    motivation.value = 'Servir ma commune';
+    motivation.dispatchEvent(new Event('input'));
+    harness.detectChanges();
+    expect(root.querySelector('.access-count')?.textContent).toContain('17 / 2000');
+  });
+
+  it('propose de se connecter aux personnes déjà membres', async () => {
+    await open();
+    expect(root.querySelector('a[href="/connexion"]')?.textContent).toContain('Se connecter');
+  });
+
   it('envoie la demande au serveur avec l’identifiant de la localité', async () => {
     await open();
     fill(VALID);
