@@ -18,8 +18,8 @@ flowchart LR
 |---|---|---|
 | Frontend | `frontend/` | Application Angular : pages publiques, interface membre, interface bureau exécutif |
 | Backend | `backend/` | API Django REST : comptes, territoires, demandes, membres, programmes |
-| Base de données | SQLite en local, à choisir en production | Stockage des données |
-| Courriels | Service d'envoi configurable | Réponses aux demandes, liens personnels, réinitialisation de mot de passe |
+| Base de données | SQLite en local, PostgreSQL (Neon) en production | Stockage des données, photos comprises en production |
+| Courriels | Service SMTP configurable (Gmail du mouvement aujourd'hui) | Réponses aux demandes, liens personnels, réinitialisation de mot de passe |
 
 ## Backend
 
@@ -256,11 +256,11 @@ sequenceDiagram
 - Administration Django (`/admin/`) : ouverte en développement seulement. En ligne, sa page de connexion n'aurait pas le blocage après plusieurs échecs ; elle n'existe que si `DJANGO_ADMIN_ENABLED=1`, le temps d'une intervention.
 - Aucune donnée de membre ni secret dans le dépôt.
 
-## Décisions à prendre
+## Décisions prises
 
-- Hébergement et base de données de production : voir la tâche de comparaison du Sprint 0.
-- Service d'envoi de courriels en production.
-- Stockage des photos (dans la base ou à part).
+- Hébergement : le site Angular et l'API Django sur Vercel, la base PostgreSQL sur Neon (voir [DEPLOIEMENT.md](DEPLOIEMENT.md)). Railway, un temps préparé pour l'API, n'est plus prévu. La comparaison écrite des solutions reste à consigner dans [#9](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/9).
+- Courriels : le Gmail du mouvement, par SMTP, en attendant un nom de domaine. Le passage à un service d'envoi dédié est décrit dans [DEPLOIEMENT.md](DEPLOIEMENT.md).
+- Photos : gardées en base et chiffrées en production (`core/storage.py`), car Vercel efface son disque entre deux appels ; réduites dans le navigateur avant l'envoi.
 
 ## Décisions prises
 

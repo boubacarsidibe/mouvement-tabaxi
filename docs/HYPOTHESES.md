@@ -63,5 +63,5 @@ Le cahier des charges (C3, C4, E1 à E4) laisse ces points ouverts ; choix reten
 ## Technique
 
 - Backend Django avec Django REST Framework, frontend Angular, base SQLite en développement.
-- La base de production et l'hébergement ne sont pas choisis : voir la tâche de comparaison du Sprint 0.
+- En production : PostgreSQL sur Neon, site et API sur Vercel (voir [DEPLOIEMENT.md](DEPLOIEMENT.md)). La comparaison écrite des solutions reste à consigner dans [#9](https://github.com/boubacarsidibe/mouvement-tabaxi/issues/9).
 - Authentification par session (cookie) entre Angular et Django.

@@ -59,6 +59,7 @@ docs/          documentation du projet
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Feuille de route par sprint |
 | [docs/PLANNING.md](docs/PLANNING.md) | Calendrier détaillé |
 | [docs/BACKLOG.md](docs/BACKLOG.md) | Liste priorisée des tâches |
+| [docs/COMPTE-RENDU-SPRINTS.md](docs/COMPTE-RENDU-SPRINTS.md) | Bilan des sprints : fait, écarts, reste à faire |
 | [docs/GLOSSAIRE.md](docs/GLOSSAIRE.md) | Termes du projet |
 | [docs/HYPOTHESES.md](docs/HYPOTHESES.md) | Hypothèses prises |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Façon de travailler |
