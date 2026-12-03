@@ -121,6 +121,33 @@ describe('Page de connexion', () => {
     );
   });
 
+  it('bascule l’affichage du mot de passe sans envoyer le formulaire', async () => {
+    await open();
+    const root = harness.routeNativeElement as HTMLElement;
+    const toggle = root.querySelector('button[aria-controls=password]') as HTMLButtonElement;
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    toggle.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect((root.querySelector('input[name=password]') as HTMLInputElement).type).toBe('text');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(toggle.getAttribute('aria-label')).toBe('Masquer le mot de passe');
+    http.expectNone('/api/auth/login/');
+  });
+
+  it('propose de déposer une demande d’adhésion', async () => {
+    await open();
+    const link = (harness.routeNativeElement as HTMLElement).querySelector('a[href="/adherer"]');
+    expect(link?.textContent).toContain('Déposer une demande d’adhésion');
+  });
+
+  it('affiche le badge des trois publics', async () => {
+    await open();
+    expect((harness.routeNativeElement as HTMLElement).textContent).toContain(
+      'Membres · Coordonnateurs · Fondateurs',
+    );
+  });
+
   it('n’évoque pas d’identifiants transmis : la personne a choisi son mot de passe', async () => {
     await open();
     const text = (harness.routeNativeElement as HTMLElement).textContent ?? '';

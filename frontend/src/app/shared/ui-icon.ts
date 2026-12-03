@@ -85,6 +85,45 @@ import { Component, Input } from '@angular/core';
         @case ('download') {
           <path d="M12 3v12m-5-5 5 5 5-5M4 21h16" />
         }
+        @case ('lock') {
+          <rect x="3" y="11" width="18" height="11" rx="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        }
+        @case ('eye') {
+          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+          <circle cx="12" cy="12" r="3" />
+        }
+        @case ('eye-off') {
+          <path
+            d="M9.9 4.2A10 10 0 0 1 12 4c6.4 0 10 8 10 8a17 17 0 0 1-2.2 3.2M6.6 6.6C3.8 8.4 2 12 2 12s3.6 8 10 8a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20"
+          />
+        }
+        @case ('arrow-left') {
+          <path d="m12 19-7-7 7-7M19 12H5" />
+        }
+        @case ('arrow-right') {
+          <path d="M5 12h14m-7-7 7 7-7 7" />
+        }
+        @case ('user-plus') {
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M19 8v6m3-3h-6" />
+        }
+        @case ('shield') {
+          <path d="M20 13c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V5.5L12 2l8 3.5Z" />
+          <path d="m9 12 2 2 4-4" />
+        }
+        @case ('check') {
+          <path d="M20 6 9 17l-5-5" />
+        }
+        @case ('alert') {
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 8v4m0 4h.01" />
+        }
+        @case ('clock') {
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 6v6l4 2" />
+        }
         @default {
           <circle cx="12" cy="12" r="9" />
           <path d="M12 8v8m-4-4h8" />

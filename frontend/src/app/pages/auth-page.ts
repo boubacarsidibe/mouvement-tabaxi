@@ -3,96 +3,144 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { readProblem } from '../core/api-problem';
 import { AuthService } from '../core/auth.service';
 import { PasswordService } from '../core/password.service';
-import { PublicHeader } from '../shared/public-header';
 import { UiIcon } from '../shared/ui-icon';
 
 @Component({
   selector: 'app-auth-page',
-  imports: [PublicHeader, RouterLink, UiIcon],
+  imports: [RouterLink, UiIcon],
   template: `
-    <main class="public-canvas auth-canvas">
-      <section class="public-frame auth-frame">
-        <app-public-header [minimal]="true" />
-        <div class="auth-layout">
-          <aside class="auth-story">
-            <p class="overline"><span></span>Espace sécurisé</p>
-            <h1>{{ isForgot ? 'Retrouver votre accès.' : 'Heureux de vous revoir.' }}</h1>
-            <p>
-              {{
-                isForgot
-                  ? 'Indiquez l’adresse courriel associée à votre compte. Nous vous enverrons un lien valable pendant une heure.'
-                  : 'Une seule connexion pour les membres, les coordonnateurs et les fondateurs.'
-              }}
-            </p>
-          </aside>
+    <main class="login-canvas">
+      <img class="login-backdrop" src="hero-tabaxi-900.webp" alt="" aria-hidden="true" />
+      <div class="login-shell">
+        <section class="login-art" aria-label="Le Mouvement TABAXI">
+          <img
+            class="login-art-image"
+            src="hero-tabaxi.jpg"
+            srcset="hero-tabaxi-900.webp 900w, hero-tabaxi-1800.webp 1800w"
+            sizes="(min-width: 901px) 1800px, 900px"
+            width="1800"
+            height="675"
+            fetchpriority="high"
+            decoding="async"
+            alt="Illustration TABAXI : des citoyennes et des citoyens regardent Dakar, la carte du Sénégal dans le ciel"
+          />
+          <div class="login-chip">
+            <a class="login-chip-logo" routerLink="/" aria-label="Accueil TABAXI">
+              <img src="logo-tabaxi-transparent.png" alt="Mouvement TABAXI" />
+            </a>
+            <span class="login-chip-sep" aria-hidden="true"></span>
+            <a class="login-chip-back" routerLink="/"
+              ><ui-icon name="arrow-left" /><span>Retour à l’accueil</span></a
+            >
+          </div>
+          <div class="login-badge">
+            <span class="login-badge-outline">Espace</span>
+            <span class="login-badge-gold">Membres TABAXI</span>
+            <span class="login-badge-roles">Membres · Coordonnateurs · Fondateurs</span>
+          </div>
+        </section>
 
-          <section class="auth-panel">
+        <section class="login-panel">
+          <img class="login-panel-texture" src="hero-tabaxi-900.webp" alt="" aria-hidden="true" />
+          <div class="login-panel-inner">
             @if (isForgot && submitted()) {
-              <div class="submit-success" role="status">
-                <span>✓</span>
-                <h2>Vérifiez votre messagerie</h2>
+              <div class="login-sent" role="status">
+                <span class="login-sent-icon"><ui-icon name="check" /></span>
+                <h1>Vérifiez votre messagerie</h1>
                 <p>Si un compte correspond à cette adresse, un courriel vient d’être envoyé.</p>
-                <a class="btn btn-green" routerLink="/connexion">Retour à la connexion</a>
+                <a class="login-primary" routerLink="/connexion">Retour à la connexion</a>
               </div>
             } @else {
-              <form class="auth-form" (submit)="submit($event)">
-                <p class="eyebrow">{{ isForgot ? 'Réinitialisation' : 'Connexion' }}</p>
-                <h2>{{ isForgot ? 'Mot de passe oublié' : 'Accéder à mon espace' }}</h2>
-                <p class="form-intro">
+              <form class="login-form" (submit)="submit($event)">
+                <p class="login-eyebrow">{{ isForgot ? 'Réinitialisation' : 'Connexion' }}</p>
+                <h1>{{ isForgot ? 'Retrouver votre accès.' : 'Heureux de vous revoir.' }}</h1>
+                <p class="login-intro">
                   {{
                     isForgot
-                      ? 'Saisissez votre courriel pour recevoir les instructions.'
+                      ? 'Indiquez l’adresse courriel associée à votre compte. Nous vous enverrons un lien valable pendant une heure.'
                       : 'Utilisez votre adresse courriel et le mot de passe que vous avez choisi.'
                   }}
                 </p>
                 @if (notice) {
-                  <p class="form-notice" role="status">{{ notice }}</p>
+                  <p class="form-notice" role="status">
+                    <ui-icon name="clock" /><span>{{ notice }}</span>
+                  </p>
                 }
                 @if (error()) {
-                  <p class="form-alert" role="alert">{{ error() }}</p>
+                  <p class="form-alert" role="alert">
+                    <ui-icon name="alert" /><span>{{ error() }}</span>
+                  </p>
                 }
-                <label>
+                <label class="login-label">
                   Adresse courriel
-                  <span class="input-with-icon"
+                  <span class="login-field"
                     ><ui-icon name="mail" /><input
                       type="email"
                       name="email"
+                      autocomplete="email"
                       placeholder="prenom.nom@exemple.com"
                       required
                   /></span>
                 </label>
                 @if (!isForgot) {
-                  <label>
+                  <label class="login-label">
                     Mot de passe
-                    <span class="input-with-icon"
-                      ><ui-icon name="key" /><input
-                        type="password"
+                    <span class="login-field"
+                      ><ui-icon name="lock" /><input
+                        id="password"
+                        [type]="showPassword() ? 'text' : 'password'"
                         name="password"
                         autocomplete="current-password"
                         placeholder="Votre mot de passe"
-                        required
-                    /></span>
+                        required /><button
+                        class="login-eye"
+                        type="button"
+                        aria-controls="password"
+                        [attr.aria-pressed]="showPassword()"
+                        [attr.aria-label]="
+                          showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
+                        "
+                        (click)="togglePassword()"
+                      >
+                        <ui-icon [name]="showPassword() ? 'eye-off' : 'eye'" /></button
+                    ></span>
                   </label>
-                  <div class="form-inline">
-                    <label class="check-row"
+                  <div class="login-inline">
+                    <label class="login-remember"
                       ><input type="checkbox" name="remember" /><span>Rester connecté</span></label
                     >
                     <a routerLink="/mot-de-passe-oublie">Mot de passe oublié ?</a>
                   </div>
                 }
-                <button class="btn btn-green btn-wide" type="submit" [disabled]="busy()">
-                  {{ isForgot ? (busy() ? 'Envoi…' : 'Envoyer le lien') : busy() ? 'Connexion…' : 'Se connecter' }}
+                <button class="login-primary" type="submit" [disabled]="busy()">
+                  @if (isForgot) {
+                    {{ busy() ? 'Envoi…' : 'Envoyer le lien' }}
+                  } @else {
+                    {{ busy() ? 'Connexion…' : 'Se connecter' }}
+                    <ui-icon name="arrow-right" />
+                  }
                 </button>
-                @if (!isForgot) {
-                  <p class="auth-help">
-                    Pas encore membre ? <a routerLink="/adherer">Déposer une demande</a>
+                @if (isForgot) {
+                  <a class="login-ghost" routerLink="/connexion"
+                    ><ui-icon name="arrow-left" /> Retour à la connexion</a
+                  >
+                } @else {
+                  <p class="login-divider">
+                    <span><strong>Pas encore</strong> membre ?</span>
                   </p>
+                  <a class="login-secondary" routerLink="/adherer"
+                    ><ui-icon name="user-plus" /> Déposer une demande d’adhésion</a
+                  >
                 }
               </form>
             }
-          </section>
-        </div>
-      </section>
+            <p class="login-secure">
+              <ui-icon name="shield" /> Connexion sécurisée · session fermée après 30 minutes sans
+              activité
+            </p>
+          </div>
+        </section>
+      </div>
     </main>
   `,
 })
@@ -105,10 +153,15 @@ export class AuthPage {
   protected readonly submitted = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
+  protected readonly showPassword = signal(false);
   protected readonly notice =
     this.route.snapshot.queryParamMap.get('motif') === 'inactivite'
       ? 'Votre session a été fermée après 30 minutes sans activité. Reconnectez-vous.'
       : '';
+
+  protected togglePassword(): void {
+    this.showPassword.update((shown) => !shown);
+  }
 
   protected async submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
