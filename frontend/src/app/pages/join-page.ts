@@ -4,166 +4,180 @@ import { Router, RouterLink } from '@angular/router';
 import { readProblem } from '../core/api-problem';
 import { ApplicationService } from '../core/applications.service';
 import { TerritoryNode, TerritoryService, regionsOf } from '../core/territories.service';
+import { AccessFrame } from '../shared/access-frame';
 import { UiIcon } from '../shared/ui-icon';
 
 @Component({
   selector: 'app-join-page',
-  imports: [RouterLink, UiIcon],
+  imports: [AccessFrame, RouterLink, UiIcon],
   template: `
-    <main class="public-canvas join-canvas join-v2">
-      <section class="public-frame join-frame">
-        <div class="enrollment-shell">
-          <section class="enrollment-main">
-            <header class="enrollment-topbar">
-              <a class="enrollment-logo" routerLink="/"
-                ><img src="logo-tabaxi-transparent.png" alt="Mouvement TABAXI, retour à l’accueil"
-              /></a>
-              <a class="back-link" routerLink="/">← Retour à l’accueil</a>
-            </header>
-            <form class="enrollment-form" (submit)="submit($event)">
-              <header class="enrollment-form-header">
-                <span><ui-icon name="users" /></span>
-                <div>
-                  <p class="eyebrow">Demande d’adhésion</p>
-                  <h1>Présentez-vous au mouvement</h1>
-                  <p>Comptez environ trois minutes. Tous les champs sont obligatoires.</p>
-                </div>
-              </header>
+    <app-access-frame
+      [wide]="true"
+      [solid]="true"
+      [step]="1"
+      outline="Rejoindre"
+      gold="le Mouvement TABAXI"
+    >
+      <form class="access-form" (submit)="submit($event)">
+        <p class="login-eyebrow">Demande d’adhésion</p>
+        <h1>Présentez-vous au mouvement.</h1>
+        <p class="access-intro">
+          Comptez environ trois minutes. Tous les champs sont obligatoires.
+        </p>
 
-              @if (error()) {
-                <p class="form-alert" role="alert">{{ error() }}</p>
-              }
+        @if (error()) {
+          <p class="form-alert" role="alert">
+            <ui-icon name="alert" /><span>{{ error() }}</span>
+          </p>
+        }
 
-              <div class="field-grid">
-                <label
-                  >Prénom <em>*</em
-                  ><input
-                    name="firstName"
-                    autocomplete="given-name"
-                    placeholder="Votre prénom"
-                    required
-                    [attr.aria-invalid]="fieldErrors()['first_name'] ? 'true' : null"
-                  />
-                  @if (fieldErrors()['first_name']; as message) {
-                    <span class="field-error" role="alert">{{ message }}</span>
-                  }
-                </label>
-                <label
-                  >Nom <em>*</em
-                  ><input
-                    name="lastName"
-                    autocomplete="family-name"
-                    placeholder="Votre nom"
-                    required
-                    [attr.aria-invalid]="fieldErrors()['last_name'] ? 'true' : null"
-                  />
-                  @if (fieldErrors()['last_name']; as message) {
-                    <span class="field-error" role="alert">{{ message }}</span>
-                  }
-                </label>
-              </div>
-
-              <label
-                >Adresse courriel <em>*</em
-                ><input
-                  type="email"
-                  name="email"
-                  autocomplete="email"
-                  placeholder="prenom.nom@exemple.com"
-                  required
-                  [attr.aria-invalid]="fieldErrors()['email'] ? 'true' : null"
-                />
-                @if (fieldErrors()['email']; as message) {
-                  <span class="field-error" role="alert">{{ message }}</span>
-                }
-              </label>
-              <div class="field-grid">
-                <label
-                  >Localité souhaitée <em>*</em
-                  ><select
-                    name="territory"
-                    required
-                    [disabled]="regions().length === 0"
-                    [attr.aria-invalid]="fieldErrors()['territory'] ? 'true' : null"
-                  >
-                    <option value="">
-                      {{
-                        territoryError()
-                          ? 'Liste indisponible'
-                          : regions().length
-                            ? 'Sélectionnez une localité'
-                            : 'Chargement…'
-                      }}
-                    </option>
-                    @for (region of regions(); track region.id) {
-                      <optgroup [label]="region.name">
-                        @for (commune of region.children; track commune.id) {
-                          <option [value]="commune.id">{{ commune.name }}</option>
-                        }
-                      </optgroup>
-                    }
-                  </select>
-                  @if (territoryError(); as message) {
-                    <span class="field-error" role="alert"
-                      >{{ message }}
-                      <button type="button" class="link-button" (click)="loadTerritories()">
-                        Réessayer
-                      </button></span
-                    >
-                  } @else if (fieldErrors()['territory']; as message) {
-                    <span class="field-error" role="alert">{{ message }}</span>
-                  }
-                </label>
-                <label
-                  >Profession <em>*</em
-                  ><input
-                    name="profession"
-                    maxlength="120"
-                    placeholder="Votre activité principale"
-                    required
-                    [attr.aria-invalid]="fieldErrors()['profession'] ? 'true' : null"
-                  />
-                  @if (fieldErrors()['profession']; as message) {
-                    <span class="field-error" role="alert">{{ message }}</span>
-                  }
-                </label>
-              </div>
-              <label
-                >Pourquoi souhaitez-vous rejoindre TABAXI ? <em>*</em
-                ><textarea
-                  name="motivation"
-                  rows="4"
-                  maxlength="2000"
-                  placeholder="En quelques phrases, dites-nous ce que vous souhaitez apporter…"
-                  required
-                  [attr.aria-invalid]="fieldErrors()['motivation'] ? 'true' : null"
-                ></textarea>
-                @if (fieldErrors()['motivation']; as message) {
-                  <span class="field-error" role="alert">{{ message }}</span>
-                }
-              </label>
-              <label class="enrollment-consent"
-                ><input type="checkbox" name="consent" required /><span
-                  >J’accepte que mes informations soient utilisées pour examiner ma demande,
-                  conformément à la
-                  <a routerLink="/confidentialite">politique de confidentialité</a>.</span
-                >
-                @if (fieldErrors()['consent']; as message) {
-                  <span class="field-error" role="alert">{{ message }}</span>
-                }
-              </label>
-
-              <footer class="enrollment-form-footer">
-                <button class="btn btn-green" type="submit" [disabled]="busy()">
-                  {{ busy() ? 'Envoi en cours…' : 'Envoyer ma demande' }}
-                  <span>→</span>
-                </button>
-              </footer>
-            </form>
-          </section>
+        <div class="access-grid">
+          <label class="login-label">
+            Prénom
+            <span class="login-field"
+              ><ui-icon name="user" /><input
+                name="firstName"
+                autocomplete="given-name"
+                placeholder="Votre prénom"
+                required
+                [attr.aria-invalid]="fieldErrors()['first_name'] ? 'true' : null"
+            /></span>
+            @if (fieldErrors()['first_name']; as message) {
+              <span class="field-error" role="alert">{{ message }}</span>
+            }
+          </label>
+          <label class="login-label">
+            Nom
+            <span class="login-field"
+              ><ui-icon name="user" /><input
+                name="lastName"
+                autocomplete="family-name"
+                placeholder="Votre nom"
+                required
+                [attr.aria-invalid]="fieldErrors()['last_name'] ? 'true' : null"
+            /></span>
+            @if (fieldErrors()['last_name']; as message) {
+              <span class="field-error" role="alert">{{ message }}</span>
+            }
+          </label>
         </div>
-      </section>
-    </main>
+
+        <label class="login-label">
+          Adresse courriel
+          <span class="login-field"
+            ><ui-icon name="mail" /><input
+              type="email"
+              name="email"
+              autocomplete="email"
+              placeholder="prenom.nom@exemple.com"
+              required
+              [attr.aria-invalid]="fieldErrors()['email'] ? 'true' : null"
+          /></span>
+          @if (fieldErrors()['email']; as message) {
+            <span class="field-error" role="alert">{{ message }}</span>
+          }
+        </label>
+
+        <div class="access-grid">
+          <label class="login-label">
+            Localité souhaitée
+            <span class="login-field"
+              ><ui-icon name="location" /><select
+                name="territory"
+                required
+                [disabled]="regions().length === 0"
+                [attr.aria-invalid]="fieldErrors()['territory'] ? 'true' : null"
+              >
+                <option value="">
+                  {{
+                    territoryError()
+                      ? 'Liste indisponible'
+                      : regions().length
+                        ? 'Sélectionnez une localité'
+                        : 'Chargement…'
+                  }}
+                </option>
+                @for (region of regions(); track region.id) {
+                  <optgroup [label]="region.name">
+                    @for (commune of region.children; track commune.id) {
+                      <option [value]="commune.id">{{ commune.name }}</option>
+                    }
+                  </optgroup>
+                }
+              </select>
+              <ui-icon class="access-chevron" name="chevron-down"
+            /></span>
+            @if (territoryError(); as message) {
+              <span class="field-error" role="alert"
+                >{{ message }}
+                <button type="button" class="link-button" (click)="loadTerritories()">
+                  Réessayer
+                </button></span
+              >
+            } @else if (fieldErrors()['territory']; as message) {
+              <span class="field-error" role="alert">{{ message }}</span>
+            }
+          </label>
+          <label class="login-label">
+            Profession
+            <span class="login-field"
+              ><ui-icon name="briefcase" /><input
+                name="profession"
+                maxlength="120"
+                placeholder="Votre activité principale"
+                required
+                [attr.aria-invalid]="fieldErrors()['profession'] ? 'true' : null"
+            /></span>
+            @if (fieldErrors()['profession']; as message) {
+              <span class="field-error" role="alert">{{ message }}</span>
+            }
+          </label>
+        </div>
+
+        <label class="login-label">
+          <span class="access-label-row"
+            >Pourquoi souhaitez-vous rejoindre TABAXI ?
+            <span class="access-count" aria-hidden="true"
+              >{{ motivationLength() }} / 2000</span
+            ></span
+          >
+          <span class="login-field is-area">
+            <textarea
+              name="motivation"
+              rows="2"
+              maxlength="2000"
+              placeholder="En quelques phrases, dites-nous ce que vous souhaitez apporter…"
+              required
+              [attr.aria-invalid]="fieldErrors()['motivation'] ? 'true' : null"
+              (input)="motivationLength.set($any($event.target).value.length)"
+            ></textarea>
+          </span>
+          @if (fieldErrors()['motivation']; as message) {
+            <span class="field-error" role="alert">{{ message }}</span>
+          }
+        </label>
+
+        <label class="access-check"
+          ><input type="checkbox" name="consent" required /><span
+            >J’accepte que mes informations soient utilisées pour examiner ma demande, conformément
+            à la <a routerLink="/confidentialite">politique de confidentialité</a>.</span
+          >
+          @if (fieldErrors()['consent']; as message) {
+            <span class="field-error" role="alert">{{ message }}</span>
+          }
+        </label>
+
+        <div class="access-submit">
+          <button class="login-primary" type="submit" [disabled]="busy()">
+            {{ busy() ? 'Envoi en cours…' : 'Envoyer ma demande' }}
+            @if (!busy()) {
+              <ui-icon name="arrow-right" />
+            }
+          </button>
+          <p class="access-alt">Déjà membre ? <a routerLink="/connexion">Se connecter</a></p>
+        </div>
+      </form>
+    </app-access-frame>
   `,
 })
 export class JoinPage {
@@ -175,6 +189,7 @@ export class JoinPage {
   protected readonly fieldErrors = signal<Record<string, string>>({});
   protected readonly regions = signal<TerritoryNode[]>([]);
   protected readonly territoryError = signal('');
+  protected readonly motivationLength = signal(0);
 
   constructor() {
     // Pas de lecture à la construction du site : la page écrite en dur n'a pas de liste, le navigateur la charge.
