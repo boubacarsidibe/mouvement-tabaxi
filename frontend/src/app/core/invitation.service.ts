@@ -9,6 +9,10 @@ export interface InvitationDraft {
   last_name: string;
   role: 'coordonnateur' | 'fondateur';
   territory: number | null;
+  /** Renvoie l'invitation d'un compte resté en attente (le serveur l'a signalé par `invitation_pending`). */
+  resend?: true;
+  /** Nomme au bureau un membre qui a déjà un compte, sans invitation (signalé par `account_promotable`). */
+  promote?: true;
 }
 
 /** Ce que le serveur renvoie sur la personne invitée. */

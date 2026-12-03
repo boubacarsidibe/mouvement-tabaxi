@@ -1,0 +1,10 @@
+{% autoescape off %}Bonjour {{ user.first_name }},
+
+Vous faites désormais partie du bureau exécutif du Mouvement TABAXI comme {{ user.get_role_display|lower }}{% if user.territory %} ({{ user.territory.name }}){% endif %}, à la demande de {{ promoted_by.get_full_name|default:"un membre fondateur" }}.
+
+Connectez-vous avec votre courriel et votre mot de passe habituels : vous arriverez sur l'interface du bureau.
+
+{{ url }}
+
+Le bureau exécutif du Mouvement TABAXI
+{% endautoescape %}

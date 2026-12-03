@@ -1,15 +1,19 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { readProblem } from '../core/api-problem';
-import { InvitationService } from '../core/invitation.service';
+import { InvitationDraft, InvitationInfo, InvitationService } from '../core/invitation.service';
 import { TerritoryChoice, TerritoryService, activeTerritories, territoryChoices } from '../core/territories.service';
+
+/** Ce que fait le formulaire : inviter, renvoyer une invitation restée sans réponse, ou nommer un membre. */
+type Mode = 'invite' | 'resend' | 'promote';
 
 /** Formulaire d'invitation d'un coordonnateur (ou d'un fondateur), réservé aux fondateurs. */
 @Component({
   selector: 'app-invite-form',
   imports: [RouterLink],
   template: `
-    <form class="workspace-form panel admin-form" (submit)="submit($event)">
+    <form class="workspace-form panel admin-form" #inviteForm (submit)="submit($event)">
       <h2>Inviter un coordonnateur</h2>
       <p>La personne recevra un lien personnel, valable 7 jours, pour créer son mot de passe.</p>
       @if (error()) {
@@ -30,15 +34,37 @@ import { TerritoryChoice, TerritoryService, activeTerritories, territoryChoices 
         </label>
       </div>
       <label
-        >Adresse courriel <input type="email" name="email" required />
+        >Adresse courriel
+        <input type="email" name="email" required (input)="emailChanged()" />
         @if (fieldErrors()['email']; as message) {
           <span class="field-error" role="alert">{{ message }}</span>
         }
       </label>
+      @if (canResend()) {
+        <!-- Invitation restée sans réponse : un nouveau lien part, avec les informations ci-dessus. -->
+        <button
+          class="btn btn-outline invite-resend"
+          type="button"
+          [disabled]="busy()"
+          (click)="send(inviteForm, 'resend')"
+        >
+          Renvoyer l’invitation
+        </button>
+      } @else if (promotable()) {
+        <!-- Membre qui a déjà un compte : il est nommé au bureau et garde son mot de passe. -->
+        <button
+          class="btn btn-outline invite-resend"
+          type="button"
+          [disabled]="busy()"
+          (click)="send(inviteForm, 'promote')"
+        >
+          Nommer {{ promotable() }} {{ role() === 'fondateur' ? 'membre fondateur' : 'coordonnateur' }}
+        </button>
+      }
       <div class="field-grid">
         <label
           >Fonction
-          <select name="role" required>
+          <select name="role" required (change)="roleChosen($event)">
             <option value="coordonnateur">Coordonnateur</option>
             <option value="fondateur">Membre fondateur</option>
           </select>
@@ -62,8 +88,8 @@ import { TerritoryChoice, TerritoryService, activeTerritories, territoryChoices 
           {{ busy() ? 'Envoi…' : 'Envoyer l’invitation' }}
         </button>
       </div>
-      @if (sentTo()) {
-        <p class="inline-success" role="status">✓ Invitation envoyée à {{ sentTo() }}.</p>
+      @if (done()) {
+        <p class="inline-success" role="status">✓ {{ done() }}</p>
       }
     </form>
   `,
@@ -75,7 +101,13 @@ export class InviteForm implements OnInit {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly fieldErrors = signal<Record<string, string>>({});
-  protected readonly sentTo = signal('');
+  /** Confirmation de la dernière action réussie. */
+  protected readonly done = signal('');
+  /** Le courriel a déjà une invitation sans réponse : le formulaire propose de la renvoyer. */
+  protected readonly canResend = signal(false);
+  /** Nom du membre qui a déjà un compte et que le formulaire propose de nommer au bureau. */
+  protected readonly promotable = signal('');
+  protected readonly role = signal<InvitationDraft['role']>('coordonnateur');
 
   async ngOnInit(): Promise<void> {
     try {
@@ -87,32 +119,60 @@ export class InviteForm implements OnInit {
     }
   }
 
-  protected async submit(event: SubmitEvent): Promise<void> {
+  protected submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    const form = event.currentTarget as HTMLFormElement;
+    return this.send(event.currentTarget as HTMLFormElement, 'invite');
+  }
+
+  protected emailChanged(): void {
+    this.canResend.set(false);
+    this.promotable.set('');
+  }
+
+  protected roleChosen(event: Event): void {
+    this.role.set((event.target as HTMLSelectElement).value === 'fondateur' ? 'fondateur' : 'coordonnateur');
+  }
+
+  protected async send(form: HTMLFormElement, mode: Mode): Promise<void> {
     if (!form.reportValidity()) return;
     const data = new FormData(form);
     const territory = String(data.get('territory') ?? '');
+    const draft: InvitationDraft = {
+      email: String(data.get('email') ?? '').trim(),
+      first_name: String(data.get('first_name') ?? '').trim(),
+      last_name: String(data.get('last_name') ?? '').trim(),
+      role: String(data.get('role')) === 'fondateur' ? 'fondateur' : 'coordonnateur',
+      territory: territory ? Number(territory) : null,
+    };
     this.error.set('');
     this.fieldErrors.set({});
-    this.sentTo.set('');
+    this.done.set('');
+    this.emailChanged();
     this.busy.set(true);
     try {
-      const invited = await this.invitations.send({
-        email: String(data.get('email') ?? '').trim(),
-        first_name: String(data.get('first_name') ?? '').trim(),
-        last_name: String(data.get('last_name') ?? '').trim(),
-        role: String(data.get('role')) === 'fondateur' ? 'fondateur' : 'coordonnateur',
-        territory: territory ? Number(territory) : null,
-      });
-      this.sentTo.set(invited.email);
+      const sent = await this.invitations.send(
+        mode === 'invite' ? draft : { ...draft, [mode]: true },
+      );
+      this.done.set(confirmation(mode, sent));
       form.reset();
+      this.role.set('coordonnateur');
     } catch (error) {
       const problem = readProblem(error);
       this.error.set(problem.message);
       this.fieldErrors.set(problem.fields);
+      this.canResend.set(problem.code === 'invitation_pending');
+      if (problem.code === 'account_promotable' && error instanceof HttpErrorResponse) {
+        this.promotable.set(String(error.error?.account?.name ?? ''));
+      }
     } finally {
       this.busy.set(false);
     }
   }
+}
+
+function confirmation(mode: Mode, sent: InvitationInfo): string {
+  if (mode === 'resend') return `Nouvelle invitation envoyée à ${sent.email}.`;
+  if (mode === 'invite') return `Invitation envoyée à ${sent.email}.`;
+  const zone = sent.territory_name ? ` (${sent.territory_name})` : '';
+  return `${sent.first_name} ${sent.last_name} est maintenant ${sent.role_label.toLowerCase()}${zone}.`;
 }

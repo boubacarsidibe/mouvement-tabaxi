@@ -123,6 +123,118 @@ describe('Invitation au bureau', () => {
     expect(root().textContent).toContain('aucun compte n’a été créé');
   });
 
+  const PENDING = {
+    email: ["Mamadou Diop a reçu une invitation le 12 novembre (expirée le 19 novembre) et ne l'a pas encore acceptée."],
+    code: 'invitation_pending',
+  };
+  const resendButton = () =>
+    [...root().querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Renvoyer l’invitation'),
+    ) as HTMLButtonElement | undefined;
+
+  async function inviteKnownAddress(answer: object) {
+    harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/inviter');
+    http.expectOne('/api/territories/managed/').flush(MANAGED);
+    await flush();
+    input('first_name', 'Mamadou');
+    input('last_name', 'Diop');
+    input('email', 'mamadou@example.org');
+    input('territory', '5');
+    submit();
+    http.expectOne('/api/auth/invitations/').flush(answer, { status: 400, statusText: 'Bad Request' });
+    await flush();
+  }
+
+  it('propose de renvoyer une invitation restée sans réponse', async () => {
+    await inviteKnownAddress(PENDING);
+    expect(root().querySelector('.field-error')?.textContent).toContain(
+      'a reçu une invitation le 12 novembre (expirée le 19 novembre)',
+    );
+    const resend = resendButton()!;
+    expect(resend.type).toBe('button');
+    resend.click();
+    const request = http.expectOne('/api/auth/invitations/');
+    expect(request.request.body).toEqual({
+      email: 'mamadou@example.org', first_name: 'Mamadou', last_name: 'Diop',
+      role: 'coordonnateur', territory: 5, resend: true,
+    });
+    request.flush({ ...INFO }, { status: 200, statusText: 'OK' });
+    await flush();
+    expect(root().textContent).toContain('Nouvelle invitation envoyée à mamadou@example.org');
+    expect(resendButton()).toBeUndefined();
+  });
+
+  it('ne propose rien pour un compte déjà au bureau', async () => {
+    await inviteKnownAddress({
+      email: [
+        "Cette adresse est celle d'un compte existant : Mamadou Diop, Coordonnateur (Dakar). L'invitation sert aux personnes qui n'ont pas encore de compte.",
+      ],
+    });
+    expect(root().querySelector('.field-error')?.textContent).toContain('compte existant');
+    expect(resendButton()).toBeUndefined();
+    expect(promoteButton()).toBeUndefined();
+  });
+
+  it('retire le renvoi dès que le courriel change', async () => {
+    await inviteKnownAddress(PENDING);
+    const email = root().querySelector('input[name=email]') as HTMLInputElement;
+    email.value = 'autre@example.org';
+    email.dispatchEvent(new Event('input'));
+    await flush();
+    expect(resendButton()).toBeUndefined();
+  });
+
+  const PROMOTABLE = {
+    email: [
+      "Cette adresse est celle d'un compte existant : Awa Ndiaye, Membre simple (Pikine). Cette personne peut être nommée au bureau sans nouvelle invitation.",
+    ],
+    code: 'account_promotable',
+    account: { name: 'Awa Ndiaye' },
+  };
+  // Bouton « Nommer … », proposé pour un membre qui a déjà un compte.
+  const promoteButton = () =>
+    [...root().querySelectorAll('button')].find((button) => button.textContent?.includes('Nommer')) as
+      | HTMLButtonElement
+      | undefined;
+
+  it('nomme coordonnateur un membre qui a déjà un compte, sans invitation', async () => {
+    await inviteKnownAddress(PROMOTABLE);
+    const promote = promoteButton()!;
+    expect(promote.type).toBe('button');
+    expect(promote.textContent?.trim()).toBe('Nommer Awa Ndiaye coordonnateur');
+    promote.click();
+    const request = http.expectOne('/api/auth/invitations/');
+    expect(request.request.body).toEqual({
+      email: 'mamadou@example.org', first_name: 'Mamadou', last_name: 'Diop',
+      role: 'coordonnateur', territory: 5, promote: true,
+    });
+    request.flush({ ...INFO, first_name: 'Awa', last_name: 'Ndiaye' }, { status: 200, statusText: 'OK' });
+    await flush();
+    expect(root().querySelector('.inline-success')?.textContent).toContain(
+      'Awa Ndiaye est maintenant coordonnateur (Dakar).',
+    );
+    expect(promoteButton()).toBeUndefined();
+  });
+
+  it('nomme selon la fonction choisie', async () => {
+    await inviteKnownAddress(PROMOTABLE);
+    const role = root().querySelector('select[name=role]') as HTMLSelectElement;
+    role.value = 'fondateur';
+    role.dispatchEvent(new Event('change'));
+    await flush();
+    expect(promoteButton()!.textContent?.trim()).toBe('Nommer Awa Ndiaye membre fondateur');
+  });
+
+  it('retire la nomination dès que le courriel change', async () => {
+    await inviteKnownAddress(PROMOTABLE);
+    const email = root().querySelector('input[name=email]') as HTMLInputElement;
+    email.value = 'autre@example.org';
+    email.dispatchEvent(new Event('input'));
+    await flush();
+    expect(promoteButton()).toBeUndefined();
+  });
+
   it('refuse une invitation expirée', async () => {
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/invitation?jeton=abc');

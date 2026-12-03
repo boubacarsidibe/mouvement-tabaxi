@@ -1,12 +1,16 @@
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils import timezone
+from django.utils.formats import date_format
 from rest_framework import serializers
 
 from applications.models import Application
+from audit.services import person_name
 from territories.models import Territory
 from territories.serializers import TerritorySummarySerializer
 
 from .models import User
+from .pending import pending_link
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -101,20 +105,84 @@ class InvitationSerializer(serializers.Serializer):
         },
     )
 
+    # Renvoyer l'invitation d'un compte resté en attente, avec les informations du formulaire.
+    resend = serializers.BooleanField(required=False, default=False)
+    # Nommer au bureau un membre qui a déjà un compte, sans nouvelle invitation.
+    promote = serializers.BooleanField(required=False, default=False)
+
+    #: Compte en attente dont l'invitation est renvoyée (resend), une fois validé.
+    pending_user = None
+    #: Membre nommé au bureau (promote), une fois validé.
+    promoted_user = None
+    #: Le courriel est refusé parce qu'une invitation attend déjà une réponse : le formulaire propose le renvoi.
+    invitation_pending = False
+    #: Le courriel est celui d'un membre actif : le formulaire propose de le nommer.
+    account_promotable = None
+
     def validate_email(self, value):
-        value = value.strip()
-        if User.objects.filter(email__iexact=value).exists():
-            raise serializers.ValidationError('Un compte existe déjà avec ce courriel.')
-        if Application.objects.filter(email__iexact=value, status__in=Application.IN_PROGRESS).exists():
-            raise serializers.ValidationError(
-                "Une demande d'adhésion est en cours pour ce courriel : examinez-la avant d'inviter cette personne."
-            )
-        return value
+        return value.strip()
 
     def validate(self, data):
+        # Tous les problèmes à la fois : le courriel et le territoire ne se découvrent pas l'un après l'autre.
+        errors = {}
+        problem = self.email_problem(data['email'], data['resend'], data['promote'])
+        if problem:
+            errors['email'] = [problem]
         if data['role'] == User.Role.COORDONNATEUR and data.get('territory') is None:
-            raise serializers.ValidationError({'territory': ['Un coordonnateur doit être rattaché à un territoire.']})
+            errors['territory'] = ['Un coordonnateur doit être rattaché à un territoire.']
+        if errors:
+            raise serializers.ValidationError(errors)
         return data
+
+    def email_problem(self, email, resend, promote):
+        user = User.objects.select_related('territory').filter(email__iexact=email).first()
+        if user is not None:
+            link = pending_link(user)
+            if link is None:
+                if not can_be_promoted(user):
+                    return existing_account_message(user)
+                # Gardé même pendant la nomination : si le territoire manque, le bouton reste proposé.
+                self.account_promotable = user
+                if promote:
+                    self.promoted_user = user
+                    return None
+                return existing_account_message(user)
+            if resend:
+                self.pending_user = user
+                return None
+            self.invitation_pending = True
+            return pending_invitation_message(user, link)
+        if Application.objects.filter(email__iexact=email, status__in=Application.IN_PROGRESS).exists():
+            return "Une demande d'adhésion est en cours pour ce courriel : examinez-la avant d'inviter cette personne."
+        return None
+
+
+def day(moment):
+    """« 12 novembre », à l'heure de Dakar."""
+    return date_format(timezone.localtime(moment), 'j F')
+
+
+def pending_invitation_message(user, link):
+    validity = f'expirée le {day(link.expires_at)}' if link.is_expired else f"valable jusqu'au {day(link.expires_at)}"
+    return (
+        f'{person_name(user)} a reçu une invitation le {day(link.created_at)} ({validity}) '
+        "et ne l'a pas encore acceptée."
+    )
+
+
+def can_be_promoted(user):
+    """Seul un membre simple actif est nommé au bureau depuis le formulaire d'invitation."""
+    return user.is_active and user.role == User.Role.MEMBRE and not user.is_developer and not user.is_manager
+
+
+def existing_account_message(user):
+    who = f'{person_name(user)}, {user.get_role_display()}'
+    if user.territory is not None:
+        who += f' ({user.territory.name})'
+    if can_be_promoted(user):
+        return f"Cette adresse est celle d'un compte existant : {who}. Cette personne peut être nommée au bureau sans nouvelle invitation."
+    kind = 'compte existant' if user.is_active else 'compte suspendu'
+    return f"Cette adresse est celle d'un {kind} : {who}. L'invitation sert aux personnes qui n'ont pas encore de compte."
 
 
 class InvitationDetailSerializer(serializers.ModelSerializer):
