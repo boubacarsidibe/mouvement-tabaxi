@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from audit.services import person_name
 from core.mail import EmailNotSent
 
 from . import invitations, lockout, password_reset, pending
@@ -181,19 +182,36 @@ class InvitationCreateView(APIView):
 
     def post(self, request):
         serializer = InvitationSerializer(data=request.data, context={'request': request})
-        serializer.is_valid(raise_exception=True)
+        if not serializer.is_valid():
+            errors = dict(serializer.errors)
+            if serializer.invitation_pending:
+                errors['code'] = 'invitation_pending'
+            elif serializer.account_promotable is not None:
+                errors['code'] = 'account_promotable'
+                errors['account'] = {'name': person_name(serializer.account_promotable)}
+            return Response(errors, status=status.HTTP_400_BAD_REQUEST)
+        data = {key: value for key, value in serializer.validated_data.items() if key not in ('resend', 'promote')}
+        resent = serializer.pending_user is not None or serializer.promoted_user is not None
         try:
-            user = invitations.invite(invited_by=request.user, **serializer.validated_data)
+            if serializer.promoted_user is not None:
+                user = invitations.promote(
+                    serializer.promoted_user, role=data['role'], territory=data['territory'], promoted_by=request.user
+                )
+            else:
+                user = invitations.invite(invited_by=request.user, pending_user=serializer.pending_user, **data)
         except EmailNotSent:
+            consequence = "rien n'a été modifié" if resent else "aucun compte n'a été créé"
             return Response(
                 {
-                    'detail': "Le courriel d'invitation n'a pas pu être envoyé : aucun compte n'a été créé. "
+                    'detail': f"Le courriel d'invitation n'a pas pu être envoyé : {consequence}. "
                     'Réessayez dans quelques minutes.',
                     'code': 'email_not_sent',
                 },
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
-        return Response(InvitationDetailSerializer(user).data, status=status.HTTP_201_CREATED)
+        return Response(
+            InvitationDetailSerializer(user).data, status=status.HTTP_200_OK if resent else status.HTTP_201_CREATED
+        )
 
 
 class PendingInvitationsView(APIView):

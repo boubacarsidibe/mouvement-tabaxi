@@ -49,6 +49,14 @@ def latest_link(user):
     return user.invitations.order_by('-created_at', '-pk').first()
 
 
+def pending_link(user):
+    """Dernière invitation d'un compte encore en attente ; None si le compte a déjà servi."""
+    if not pending_users().filter(pk=user.pk).exists():
+        return None
+    link = latest_link(user)
+    return None if link is None or link.is_used else link
+
+
 def pending_invitations():
     """Une ligne par compte en attente, avec sa dernière invitation, les plus récentes d'abord."""
     rows = []

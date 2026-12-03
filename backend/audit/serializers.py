@@ -25,7 +25,10 @@ def describe(entry):
             text += f" · Modifié : {', '.join(d['changes'])}"
         return text
     if entry.action == action.INVITATION_SENT:
-        return ' · '.join(part for part in (d.get('role_label'), d.get('territory') or 'Tous les territoires', d.get('email')) if part)
+        resent = 'Renvoi' if d.get('resent') else ''
+        return ' · '.join(
+            part for part in (resent, d.get('role_label'), d.get('territory') or 'Tous les territoires', d.get('email')) if part
+        )
     if entry.action == action.INVITATION_CANCELLED:
         return ' · '.join(part for part in (d.get('role_label'), d.get('email')) if part)
     if entry.action == action.MANAGER_CHANGED:
